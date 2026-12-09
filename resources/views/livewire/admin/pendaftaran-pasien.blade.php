@@ -217,7 +217,7 @@
           <label class="block text-[13px] font-medium text-[#0F172A] mb-1.5">Tanggal Kunjungan *</label>
           <div class="relative flex items-center">
             <span class="absolute left-3.5 text-[#475569] material-symbols-outlined text-[18px] pointer-events-none">calendar_today</span>
-            <input type="date" wire:model.live="tanggal_daftar" min="{{ date('Y-m-d') }}" class="w-full pl-10 pr-3.5 py-2.5 rounded-lg bg-white border border-[#E2E8F0] text-[#0F172A] text-[15px] focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E] focus:outline-none">
+            <input type="date" wire:model.live="tanggal_daftar" min="{{ now('Asia/Jakarta')->toDateString() }}" class="w-full pl-10 pr-3.5 py-2.5 rounded-lg bg-white border border-[#E2E8F0] text-[#0F172A] text-[15px] focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E] focus:outline-none">
           </div>
           @error('tanggal_daftar') <span class="text-xs text-[#BE123C] mt-1 block">{{ $message }}</span> @enderror
         </div>

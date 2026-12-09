@@ -100,8 +100,8 @@ class RevisiDiagnosis extends Component
                 ->where('aktif', true)
                 ->update(['aktif' => false]);
 
-            // 2. Simpan daftar diagnosis baru dengan aktif = true dan waktu_catat = now()
-            $waktuCatat = now();
+            // 2. Simpan daftar diagnosis baru dengan aktif = true dan waktu_catat = now('Asia/Jakarta')
+            $waktuCatat = now('Asia/Jakarta');
             foreach ($this->newDiagnosisList as $d) {
                 DiagnosisPemeriksaan::create([
                     'pemeriksaan_id' => $pemeriksaan->id,

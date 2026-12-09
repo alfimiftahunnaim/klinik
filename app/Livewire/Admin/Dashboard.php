@@ -17,7 +17,7 @@ class Dashboard extends Component
 
     public function mount(): void
     {
-        $this->tanggal = Carbon::today()->toDateString();
+        $this->tanggal = now('Asia/Jakarta')->toDateString();
     }
 
     /**

@@ -395,4 +395,71 @@ class AdminLoketTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $userDokter->id]);
         $this->assertDatabaseMissing('jadwal_prakteks', ['dokter_id' => $dokter->id]);
     }
+
+    /**
+     * Test 7: Penomoran antrean bersifat monotonik per hari & dokter meskipun antrean sebelumnya selesai atau dibatalkan.
+     */
+    public function test_nomor_antrean_berlanjut_ke_nomor_dua_ketika_antrean_pertama_selesai_atau_dibatalkan(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $dokter1 = Dokter::first();
+        $dokter2 = Dokter::skip(1)->first();
+        $pasien1 = Pasien::first();
+        $pasien2 = Pasien::skip(1)->first();
+        $tanggalSenin = Carbon::now('Asia/Jakarta')->next(Carbon::MONDAY)->toDateString();
+
+        // Kasus A: Antrean #1 di Dokter 1 sudah berstatus 'selesai'
+        Pendaftaran::create([
+            'pasien_id' => $pasien1->id,
+            'dokter_id' => $dokter1->id,
+            'tanggal_daftar' => $tanggalSenin,
+            'nomor_antrean' => 1,
+            'status' => 'selesai',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(AdminPendaftaranPasien::class)
+            ->set('search', $pasien2->nomor_identitas)
+            ->set('tanggal_daftar', $tanggalSenin)
+            ->set('dokter_id', $dokter1->id)
+            ->call('simpanPendaftaran')
+            ->assertHasNoErrors()
+            ->assertSet('tiketAntrean.nomor_antrean', 2);
+
+        $pendaftaranDokter1 = Pendaftaran::where('pasien_id', $pasien2->id)
+            ->where('dokter_id', $dokter1->id)
+            ->whereDate('tanggal_daftar', $tanggalSenin)
+            ->first();
+
+        $this->assertNotNull($pendaftaranDokter1);
+        $this->assertSame(2, $pendaftaranDokter1->nomor_antrean);
+        $this->assertSame('terdaftar', $pendaftaranDokter1->status);
+
+        // Kasus B: Antrean #1 di Dokter 2 berstatus 'dibatalkan'
+        Pendaftaran::create([
+            'pasien_id' => $pasien1->id,
+            'dokter_id' => $dokter2->id,
+            'tanggal_daftar' => $tanggalSenin,
+            'nomor_antrean' => 1,
+            'status' => 'dibatalkan',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(AdminPendaftaranPasien::class)
+            ->set('search', $pasien2->nomor_identitas)
+            ->set('tanggal_daftar', $tanggalSenin)
+            ->set('dokter_id', $dokter2->id)
+            ->call('simpanPendaftaran')
+            ->assertHasNoErrors()
+            ->assertSet('tiketAntrean.nomor_antrean', 2);
+
+        $pendaftaranDokter2 = Pendaftaran::where('pasien_id', $pasien2->id)
+            ->where('dokter_id', $dokter2->id)
+            ->whereDate('tanggal_daftar', $tanggalSenin)
+            ->first();
+
+        $this->assertNotNull($pendaftaranDokter2);
+        $this->assertSame(2, $pendaftaranDokter2->nomor_antrean);
+        $this->assertSame('terdaftar', $pendaftaranDokter2->status);
+    }
 }

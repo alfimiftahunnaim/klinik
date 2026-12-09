@@ -4,7 +4,6 @@ namespace App\Livewire\Kasir;
 
 use App\Models\Pembayaran;
 use App\Models\Pendaftaran;
-use Carbon\Carbon;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -17,7 +16,7 @@ class Dashboard extends Component
 
     public function mount(): void
     {
-        $this->tanggal = Carbon::today()->toDateString();
+        $this->tanggal = now('Asia/Jakarta')->toDateString();
     }
 
     public function render()

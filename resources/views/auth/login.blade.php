@@ -66,10 +66,6 @@
                     Sistem Informasi Manajemen Pelayanan Klinik terpadu untuk administrasi pendaftaran pasien, rekam medis dokter, dan transaksi kasir.
                 </p>
             </div>
-
-            <div class="relative z-10 text-xs text-[#64748B]">
-                &copy; {{ date('Y') }} Klinik Sehat Bersama. Seluruh hak cipta dilindungi.
-            </div>
         </section>
 
         <!-- RIGHT SIDE (45%): Centered crisp white login card -->
@@ -135,14 +131,7 @@
                         </div>
                     </form>
 
-                    <div class="relative my-7">
-                        <div class="absolute inset-0 flex items-center" aria-hidden="true">
-                            <div class="w-full border-t border-[#E2E8F0]"></div>
-                        </div>
-                        <div class="relative flex justify-center">
-                            <span class="bg-white px-3 text-xs font-medium text-[#475569]">Akses Cepat Demo</span>
-                        </div>
-                    </div>
+                    <div class="my-6 border-t border-[#E2E8F0]" aria-hidden="true"></div>
 
                     <div class="flex flex-wrap items-center justify-center gap-2">
                         <button type="button" onclick="fillCredentials('admin@klinik.test', 'password', 'Admin Loket')" class="demo-chip inline-flex items-center px-3 py-1.5 rounded-full bg-[#F8FAFC] hover:bg-[#F0FDFA] border border-[#E2E8F0] hover:border-[#0F766E]/40 text-[#0F172A] font-medium text-xs transition-colors cursor-pointer">Admin Loket</button>

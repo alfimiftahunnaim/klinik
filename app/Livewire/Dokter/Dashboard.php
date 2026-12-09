@@ -3,7 +3,6 @@
 namespace App\Livewire\Dokter;
 
 use App\Models\Pendaftaran;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -17,7 +16,7 @@ class Dashboard extends Component
 
     public function mount(): void
     {
-        $this->tanggal = Carbon::today()->toDateString();
+        $this->tanggal = now('Asia/Jakarta')->toDateString();
     }
 
     public function render()

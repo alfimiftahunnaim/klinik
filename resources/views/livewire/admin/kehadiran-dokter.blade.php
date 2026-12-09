@@ -256,7 +256,7 @@
           @forelse($riwayatPemindahan as $log)
             <tr class="hover:bg-[#F8FAFC] transition-colors">
               <td class="py-4 px-6 text-xs text-[#475569] tabular-nums font-mono whitespace-nowrap">
-                {{ $log->waktu_pindah->format('d/m/Y H:i') }} WIB
+                {{ $log->waktu_pindah->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
               </td>
               <td class="py-4 px-6">
                 <div class="font-medium text-[#0F172A]">{{ $log->pendaftaran->pasien->nama }}</div>

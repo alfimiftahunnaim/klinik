@@ -186,7 +186,7 @@ class ProsesPembayaran extends Component
 
             $statusPembayaran = $totalDitanggungPasienBelumLunas <= 0.0 ? 'lunas' : 'belum_lunas';
             $tanggalBayar = $statusPembayaran === 'lunas'
-                ? ($pembayaran->tanggal_bayar ?? now())
+                ? ($pembayaran->tanggal_bayar ?? now('Asia/Jakarta'))
                 : null;
 
             $pembayaran->update([
@@ -274,7 +274,7 @@ class ProsesPembayaran extends Component
 
             // Update status pembayaran
             $this->pembayaran->update([
-                'tanggal_bayar' => now(),
+                'tanggal_bayar' => now('Asia/Jakarta'),
                 'total_ditanggung_asuransi' => 0,
                 'total_ditanggung_pasien' => $this->pembayaran->total_biaya,
                 'status' => 'lunas',
@@ -421,7 +421,7 @@ class ProsesPembayaran extends Component
 
             $this->pembayaran->update([
                 'status' => 'lunas',
-                'tanggal_bayar' => now(),
+                'tanggal_bayar' => now('Asia/Jakarta'),
             ]);
         });
 

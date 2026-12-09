@@ -80,7 +80,7 @@
                         @foreach($pembayaran->revisiTagihans->sortByDesc('waktu') as $rev)
                             <div class="px-3 py-2 rounded-lg bg-white/80 border border-[#FDE68A] flex flex-wrap items-center justify-between gap-2">
                                 <span class="text-[#0F172A] font-medium">{{ $rev->alasan }}</span>
-                                <span class="text-[#64748B] tabular-nums">{{ $rev->waktu?->format('d/m/Y H:i') }} WIB</span>
+                                <span class="text-[#64748B] tabular-nums">{{ $rev->waktu?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB</span>
                             </div>
                         @endforeach
                     </div>

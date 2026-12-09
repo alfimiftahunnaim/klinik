@@ -57,7 +57,7 @@ class KehadiranDokter extends Component
 
     public function mount(): void
     {
-        $this->tanggal = Carbon::today()->toDateString();
+        $this->tanggal = now('Asia/Jakarta')->toDateString();
     }
 
     /**
@@ -127,7 +127,7 @@ class KehadiranDokter extends Component
                 ->where('status', 'terdaftar')
                 ->get();
 
-            $waktuPindah = now();
+            $waktuPindah = now('Asia/Jakarta');
 
             foreach ($pendaftarans as $pendaftaran) {
                 // Update dokter_id ke dokter pengganti

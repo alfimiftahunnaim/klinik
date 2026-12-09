@@ -165,14 +165,14 @@ class FormPemeriksaan extends Component
             $pemeriksaan = Pemeriksaan::create([
                 'pendaftaran_id' => $this->pendaftaran->id,
                 'dokter_id' => $dokter->id,
-                'waktu_pemeriksaan' => now(),
+                'waktu_pemeriksaan' => now('Asia/Jakarta'),
                 'keluhan' => $this->keluhan,
                 'hasil_pemeriksaan' => $this->hasil_pemeriksaan,
                 'catatan_tambahan' => $this->catatan_tambahan,
             ]);
 
             // 2. Simpan Multi-Diagnosis
-            $waktuCatat = now();
+            $waktuCatat = now('Asia/Jakarta');
             foreach ($this->diagnosisList as $d) {
                 DiagnosisPemeriksaan::create([
                     'pemeriksaan_id' => $pemeriksaan->id,
@@ -198,7 +198,7 @@ class FormPemeriksaan extends Component
             if ($this->berikanResep && count($this->resepList) > 0) {
                 $resep = Resep::create([
                     'pemeriksaan_id' => $pemeriksaan->id,
-                    'tanggal_resep' => now()->toDateString(),
+                    'tanggal_resep' => now('Asia/Jakarta')->toDateString(),
                     'status' => 'dibuat',
                 ]);
 

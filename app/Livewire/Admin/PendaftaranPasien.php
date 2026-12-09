@@ -55,7 +55,7 @@ class PendaftaranPasien extends Component
 
     public function mount(): void
     {
-        $this->tanggal_daftar = Carbon::today()->toDateString();
+        $this->tanggal_daftar = now('Asia/Jakarta')->toDateString();
     }
 
     public function updatedSearch(): void
@@ -106,7 +106,7 @@ class PendaftaranPasien extends Component
      */
     protected function generateNoRm(): string
     {
-        $year = date('Y');
+        $year = now('Asia/Jakarta')->format('Y');
         $prefix = "RM-{$year}-";
 
         $latestPatient = Pasien::where('no_rm', 'like', "{$prefix}%")
@@ -175,12 +175,14 @@ class PendaftaranPasien extends Component
                 }
             }
 
-            // 2. Generate Nomor Antrean (Berurutan per dokter per tanggal)
+            // 2. Generate Nomor Antrean (Monotonik berurutan per dokter per tanggal tanpa filter status)
+            $tanggalDaftar = Carbon::parse($this->tanggal_daftar)->toDateString();
             $lastAntrean = Pendaftaran::where('dokter_id', $this->dokter_id)
-                ->whereDate('tanggal_daftar', $this->tanggal_daftar)
+                ->whereDate('tanggal_daftar', $tanggalDaftar)
+                ->lockForUpdate()
                 ->max('nomor_antrean');
 
-            $nomorAntrean = ($lastAntrean ?? 0) + 1;
+            $nomorAntrean = ((int) ($lastAntrean ?? 0)) + 1;
 
             // 3. Simpan Pendaftaran
             $pendaftaran = Pendaftaran::create([

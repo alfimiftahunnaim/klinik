@@ -236,8 +236,8 @@
                 </div>
                 <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-medium text-[#475569] shrink-0">
                     <span class="material-symbols-outlined text-[#0F766E] text-[17px]">calendar_today</span>
-                    <span class="tabular-nums hidden sm:inline">{{ now()->translatedFormat('l, d M Y') }}</span>
-                    <span class="tabular-nums sm:hidden">{{ now()->translatedFormat('d/m/Y') }}</span>
+                    <span class="tabular-nums hidden sm:inline">{{ now('Asia/Jakarta')->translatedFormat('l, d M Y') }}</span>
+                    <span class="tabular-nums sm:hidden">{{ now('Asia/Jakarta')->translatedFormat('d/m/Y') }}</span>
                 </div>
             </header>
 

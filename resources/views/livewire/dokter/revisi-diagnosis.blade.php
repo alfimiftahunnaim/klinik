@@ -48,7 +48,7 @@
                     </span>
                     @if($pemeriksaan?->waktu_pemeriksaan)
                         <div class="text-xs text-[#64748B] tabular-nums">
-                            {{ $pemeriksaan->waktu_pemeriksaan->format('d/m/Y H:i') }} WIB
+                            {{ $pemeriksaan->waktu_pemeriksaan->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
                         </div>
                     @endif
                 </div>
@@ -172,7 +172,7 @@
                                             Diagnosis Aktif
                                         </span>
                                         <span class="text-[11px] text-[#475569] tabular-nums">
-                                            {{ $diag->waktu_catat?->format('d/m/Y H:i') }} WIB
+                                            {{ $diag->waktu_catat?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
                                         </span>
                                     </div>
                                     <div class="text-sm font-semibold text-[#0F172A]">
@@ -192,7 +192,7 @@
                                             Riwayat Sebelumnya / Direvisi
                                         </span>
                                         <span class="text-[11px] text-[#64748B] tabular-nums">
-                                            {{ $lama->waktu_catat?->format('d/m/Y H:i') }} WIB
+                                            {{ $lama->waktu_catat?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
                                         </span>
                                     </div>
                                     <div class="text-sm text-[#64748B] line-through">
@@ -214,7 +214,7 @@
                             @foreach($pembayaran->revisiTagihans->sortByDesc('waktu') as $rev)
                                 <div class="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs space-y-1">
                                     <div class="flex items-center justify-between text-[#64748B] tabular-nums">
-                                        <span>{{ $rev->waktu?->format('d/m/Y H:i') }} WIB</span>
+                                        <span>{{ $rev->waktu?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB</span>
                                         <span>Selisih: Rp {{ number_format($rev->selisih, 0, ',', '.') }}</span>
                                     </div>
                                     <p class="text-[#0F172A] font-medium">{{ $rev->alasan }}</p>
