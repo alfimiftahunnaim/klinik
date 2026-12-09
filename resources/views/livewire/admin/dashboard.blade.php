@@ -1,181 +1,157 @@
 <div class="space-y-6">
-
-    <!-- Top Action & Date Filter -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-        <div>
-            <h2 class="text-lg font-bold text-slate-900 tracking-tight">Dashboard Pelayanan Loket & Antrean</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Pemantauan antrean rawat jalan dan status pelayanan pasien hari ini</p>
-        </div>
-
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E2E8F0]/60">
+        <h1 class="text-[28px] font-semibold text-[#0F172A] tracking-tight">Antrean Hari Ini</h1>
         <div class="flex items-center gap-3">
-            <div class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
-                <label for="tanggalFilter" class="text-xs font-medium text-slate-600">Tanggal:</label>
-                <input type="date" id="tanggalFilter" wire:model.live="tanggal"
-                    class="text-xs bg-transparent border-0 focus:ring-0 text-slate-800 font-medium cursor-pointer">
+            <div class="relative flex items-center">
+                <span class="absolute left-3 text-[#475569] material-symbols-outlined text-[18px] pointer-events-none">calendar_month</span>
+                <input type="date" wire:model.live="tanggal" aria-label="Pilih tanggal antrean" class="pl-9 pr-3 py-2 rounded-lg bg-white border border-[#E2E8F0] text-[#0F172A] text-[13px] focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E] focus:outline-none transition-colors">
             </div>
-
-            <a href="{{ route('admin.pendaftaran') }}"
-                class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                </svg>
-                <span>Daftar Pasien Baru</span>
+            <a href="{{ route('admin.pendaftaran') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white font-medium text-[13px] transition-colors shadow-sm shrink-0">
+                <span class="material-symbols-outlined text-[18px]">add</span>
+                <span>Pendaftaran Baru</span>
             </a>
         </div>
     </div>
 
-    <!-- Stat Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Card 1: Total Terdaftar -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
-            <div>
-                <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Pasien Menunggu</p>
-                <p class="text-2xl font-bold text-slate-900 mt-1">{{ $totalTerdaftar }}</p>
-                <p class="text-[11px] text-blue-600 font-medium mt-1">Status: Terdaftar</p>
+    <!-- 4 KPI CARDS -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <article class="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-[#475569]">Menunggu Periksa</span>
+                <div class="w-8 h-8 rounded-lg bg-[#F1F5F9] flex items-center justify-center text-[#475569]">
+                    <span class="material-symbols-outlined text-[18px]">hourglass_empty</span>
+                </div>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
-                </svg>
+            <div class="flex items-baseline justify-between">
+                <span class="text-[40px] text-[#0F172A] tabular-nums font-bold leading-none">{{ $totalTerdaftar ?? ($menunggu ?? 0) }}</span>
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#F1F5F9] text-[#475569]">Terdaftar</span>
             </div>
-        </div>
+        </article>
 
-        <!-- Card 2: Dokter Bertugas -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
-            <div>
-                <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Dokter Bertugas</p>
-                <p class="text-2xl font-bold text-slate-900 mt-1">{{ $dokterBertugas }}</p>
-                <p class="text-[11px] text-emerald-600 font-medium mt-1">Hari {{ $hariIndonesia }} (Hadir)</p>
+        <article class="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-[#475569]">Dokter Bertugas</span>
+                <div class="w-8 h-8 rounded-lg bg-[#F0FDFA] flex items-center justify-center text-[#0F766E]">
+                    <span class="material-symbols-outlined text-[18px]">stethoscope</span>
+                </div>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                </svg>
+            <div class="flex items-baseline justify-between">
+                <span class="text-[40px] text-[#0F172A] tabular-nums font-bold leading-none">{{ $dokterBertugas ?? 0 }}</span>
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#ECFDF5] text-[#047857]">Hadir</span>
             </div>
-        </div>
+        </article>
 
-        <!-- Card 3: Antrean Selesai -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
-            <div>
-                <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Antrean Selesai</p>
-                <p class="text-2xl font-bold text-slate-900 mt-1">{{ $totalSelesai }}</p>
-                <p class="text-[11px] text-teal-600 font-medium mt-1">Pemeriksaan rampung</p>
+        <article class="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-[#475569]">Selesai</span>
+                <div class="w-8 h-8 rounded-lg bg-[#ECFDF5] flex items-center justify-center text-[#047857]">
+                    <span class="material-symbols-outlined text-[18px]">check_circle</span>
+                </div>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
+            <div class="flex items-baseline justify-between">
+                <span class="text-[40px] text-[#0F172A] tabular-nums font-bold leading-none">{{ $totalSelesai ?? ($selesai ?? 0) }}</span>
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#ECFDF5] text-[#047857]">Selesai</span>
             </div>
-        </div>
+        </article>
 
-        <!-- Card 4: Antrean Dibatalkan -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
-            <div>
-                <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Dibatalkan</p>
-                <p class="text-2xl font-bold text-slate-900 mt-1">{{ $totalDibatalkan }}</p>
-                <p class="text-[11px] text-rose-600 font-medium mt-1">Kondisi Khusus 5</p>
+        <article class="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-[#475569]">Dibatalkan</span>
+                <div class="w-8 h-8 rounded-lg bg-[#FFF1F2] flex items-center justify-center text-[#BE123C]">
+                    <span class="material-symbols-outlined text-[18px]">cancel</span>
+                </div>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
+            <div class="flex items-baseline justify-between">
+                <span class="text-[40px] text-[#0F172A] tabular-nums font-bold leading-none">{{ $totalDibatalkan ?? ($dibatalkan ?? 0) }}</span>
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#FFF1F2] text-[#BE123C]">Dibatalkan</span>
             </div>
-        </div>
-    </div>
+        </article>
+    </section>
 
-    <!-- Table Antrean Hari Ini -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="p-5 border-b border-slate-200 flex items-center justify-between">
-            <div>
-                <h3 class="text-sm font-bold text-slate-900">Daftar Antrean Pasien ({{ \Carbon\Carbon::parse($tanggal)->translatedFormat('l, d F Y') }})</h3>
-                <p class="text-xs text-slate-500 mt-0.5">Kelola antrean dan tangani pembatalan pemeriksaan</p>
-            </div>
-            <span class="text-xs bg-slate-100 text-slate-600 font-semibold px-2.5 py-1 rounded-full">
+    <!-- DATA TABLE CARD -->
+    <section class="bg-white border border-[#E2E8F0] rounded-xl shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <h2 class="text-[22px] font-semibold text-[#0F172A]">Daftar Antrean Harian</h2>
+            <span class="text-xs text-[#475569] font-medium bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-1 rounded-full">
                 Total: {{ $antreans->count() }} Pendaftaran
             </span>
         </div>
-
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
+        <div class="w-full overflow-x-auto">
+            <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
-                        <th class="py-3 px-4">No. Antrean</th>
-                        <th class="py-3 px-4">No. RM & Pasien</th>
-                        <th class="py-3 px-4">Dokter Pemeriksa</th>
-                        <th class="py-3 px-4">Waktu Daftar</th>
-                        <th class="py-3 px-4">Status</th>
-                        <th class="py-3 px-4 text-center">Aksi Cepat</th>
+                    <tr class="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] text-xs font-semibold">
+                        <th class="py-4 px-6">No. Antrean</th>
+                        <th class="py-4 px-6">Pasien</th>
+                        <th class="py-4 px-6">Dokter Tujuan</th>
+                        <th class="py-4 px-6">Status</th>
+                        <th class="py-4 px-6 text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse($antreans as $antrean)
-                        <tr class="hover:bg-slate-50/70 transition-colors">
-                            <td class="py-3.5 px-4 font-mono font-bold text-sm text-slate-800">
-                                <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    #{{ $antrean->nomor_antrean }}
+                <tbody class="divide-y divide-[#E2E8F0] text-[14px]">
+                    @forelse($antreans as $item)
+                        <tr class="hover:bg-[#F8FAFC] transition-colors">
+                            <td class="py-4 px-6">
+                                <span class="inline-flex items-center justify-center min-w-9 h-9 px-2.5 rounded-lg bg-[#F0FDFA] text-[#0F766E] font-bold text-sm border border-[#0F766E]/20">
+                                    #{{ $item->nomor_antrean }}
                                 </span>
                             </td>
-                            <td class="py-3.5 px-4">
-                                <div class="font-semibold text-slate-900">{{ $antrean->pasien->nama }}</div>
-                                <div class="text-[11px] text-slate-500 font-mono">RM: {{ $antrean->pasien->no_rm }} | NIK: {{ $antrean->pasien->nomor_identitas }}</div>
+                            <td class="py-4 px-6">
+                                <div class="font-medium text-[#0F172A]">{{ $item->pasien->nama }}</div>
+                                <div class="text-xs text-[#64748B] flex items-center gap-1.5 mt-0.5">
+                                    <span>RM: {{ $item->pasien->no_rm }}</span>
+                                    <span>•</span>
+                                    <span>NIK: {{ $item->pasien->nomor_identitas }}</span>
+                                </div>
                             </td>
-                            <td class="py-3.5 px-4">
-                                <div class="font-medium text-slate-800">{{ $antrean->dokter->nama }}</div>
-                                <div class="text-[11px] text-slate-500">{{ $antrean->dokter->spesialis }}</div>
+                            <td class="py-4 px-6">
+                                <div class="font-medium text-[#0F172A]">{{ $item->dokter->nama }}</div>
+                                <div class="text-xs text-[#64748B]">{{ $item->dokter->spesialis }}</div>
                             </td>
-                            <td class="py-3.5 px-4 text-slate-600 font-mono">
-                                {{ $antrean->created_at->format('H:i') }} WIB
-                            </td>
-                            <td class="py-3.5 px-4">
-                                @if($antrean->status === 'terdaftar')
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
+                            <td class="py-4 px-6">
+                                @if($item->status === 'terdaftar')
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#F1F5F9] text-[#475569]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#0F766E] animate-pulse"></span>
                                         Terdaftar
                                     </span>
-                                @elseif($antrean->status === 'selesai')
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                                @elseif($item->status === 'selesai')
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#ECFDF5] text-[#047857]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#047857]"></span>
                                         Selesai
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#FFF1F2] text-[#BE123C]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#BE123C]"></span>
                                         Dibatalkan
                                     </span>
                                 @endif
                             </td>
-                            <td class="py-3.5 px-4 text-center">
-                                @if($antrean->status === 'terdaftar')
+                            <td class="py-4 px-6 text-right">
+                                @if($item->status === 'terdaftar')
                                     <button type="button"
-                                        wire:click="batalkanPendaftaran({{ $antrean->id }})"
-                                        wire:confirm="Yakin ingin membatalkan pendaftaran pasien {{ $antrean->pasien->nama }} (Antrean #{{ $antrean->nomor_antrean }})?"
-                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-medium transition-colors cursor-pointer">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                                        </svg>
+                                        wire:click="batalkanPendaftaran({{ $item->id }})"
+                                        wire:confirm="Yakin ingin membatalkan pendaftaran antrean ini?"
+                                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#FECDD3] bg-white hover:bg-[#FFF1F2] text-[#BE123C] text-xs font-medium transition-colors cursor-pointer">
+                                        <span class="material-symbols-outlined text-[16px]">cancel</span>
                                         <span>Batalkan</span>
                                     </button>
                                 @else
-                                    <span class="text-[11px] text-slate-400 italic">- Tidak ada aksi -</span>
+                                    <span class="text-xs text-[#94A3B8]">—</span>
                                 @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="py-12 text-center text-slate-400">
-                                <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center">
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
-                                    </svg>
+                            <td colspan="5" class="py-12 text-center text-[#64748B]">
+                                <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-[#F1F5F9] text-[#94A3B8] flex items-center justify-center">
+                                    <span class="material-symbols-outlined text-[24px]">inbox</span>
                                 </div>
-                                <div class="font-medium text-slate-600">Belum ada antrean pendaftaran pada tanggal ini.</div>
-                                <p class="text-xs text-slate-400 mt-1">Silakan gunakan tombol "Daftar Pasien Baru" untuk menambah pasien.</p>
+                                <p class="font-medium text-[#0F172A] text-sm">Belum ada antrean pendaftaran pada tanggal ini</p>
+                                <p class="text-xs text-[#64748B] mt-1">Gunakan tombol "+ Pendaftaran Baru" untuk mendaftarkan pasien.</p>
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-    </div>
-
+    </section>
 </div>

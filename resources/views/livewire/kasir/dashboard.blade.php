@@ -1,249 +1,229 @@
 <div class="space-y-6">
-
-    <!-- Header Page & Date Filter -->
-    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <div class="flex items-center gap-3">
-                <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-xl shadow-xs">
-                    💳
-                </div>
-                <div>
-                    <h2 class="text-lg font-bold text-slate-900 tracking-tight">Dashboard Kasir, Billing & Asuransi</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Pemrosesan tagihan 4 komponen, verifikasi penebusan resep, dan penyelesaian klaim asuransi</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="flex items-center gap-3">
-            <div class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
-                <label for="tanggalKasir" class="text-xs font-medium text-slate-600">Tanggal Transaksi:</label>
-                <input type="date" id="tanggalKasir" wire:model.live="tanggal"
-                    class="text-xs bg-transparent border-0 focus:ring-0 text-slate-800 font-medium cursor-pointer">
-            </div>
+    <!-- TOP BAR -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E2E8F0]/60">
+        <h1 class="text-[28px] font-semibold text-[#0F172A] tracking-tight">Tagihan Kasir</h1>
+        <div class="relative flex items-center shrink-0">
+            <span class="absolute left-3.5 text-[#475569] material-symbols-outlined text-[18px] pointer-events-none">calendar_month</span>
+            <input
+                type="date"
+                wire:model.live="tanggal"
+                aria-label="Pilih tanggal transaksi"
+                class="pl-10 pr-3.5 py-2.5 rounded-lg bg-white border border-[#E2E8F0] text-[#0F172A] text-[13px] focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E] focus:outline-none transition-colors"
+            >
         </div>
     </div>
 
-    <!-- 4 Kartu Statistik Finansial Real-Time -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Card 1: Antrean Siap Bayar -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
-            <div>
-                <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Antrean Siap Bayar</p>
-                <p class="text-2xl font-bold text-slate-900 mt-1">{{ $antreanSiapBayar }}</p>
-                <p class="text-[11px] text-blue-600 font-medium mt-1">Transaksi Belum Ditutup</p>
+    <!-- 4 MINIMALIST KPI CARDS -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+        <article class="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-sm flex flex-col justify-between h-full">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-[#475569]">Siap Bayar</span>
+                <div class="w-8 h-8 rounded-lg bg-[#F0FDFA] flex items-center justify-center text-[#0F766E]">
+                    <span class="material-symbols-outlined text-[18px]">point_of_sale</span>
+                </div>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
-                </svg>
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[28px] text-[#0F172A] tabular-nums font-bold leading-none">{{ $antreanSiapBayar ?? 0 }}</span>
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#F1F5F9] text-[#475569]">Menunggu</span>
             </div>
-        </div>
+        </article>
 
-        <!-- Card 2: Total Pendapatan Lunas Hari Ini -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
-            <div>
-                <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Pendapatan Lunas</p>
-                <p class="text-xl font-bold text-emerald-700 mt-1 font-mono">Rp {{ number_format($totalPendapatanLunas, 0, ',', '.') }}</p>
-                <p class="text-[11px] text-emerald-600 font-medium mt-1">Penerimaan Kasir</p>
+        <article class="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-sm flex flex-col justify-between h-full">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-[#475569]">Pendapatan Lunas</span>
+                <div class="w-8 h-8 rounded-lg bg-[#ECFDF5] flex items-center justify-center text-[#047857]">
+                    <span class="material-symbols-outlined text-[18px]">payments</span>
+                </div>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-lg text-[#0F172A] tabular-nums font-bold leading-none">
+                    Rp {{ number_format($totalPendapatanLunas ?? 0, 0, ',', '.') }}
+                </span>
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#ECFDF5] text-[#047857] shrink-0">Lunas</span>
             </div>
-        </div>
+        </article>
 
-        <!-- Card 3: Total Klaim Asuransi Diajukan -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
-            <div>
-                <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Klaim Diajukan</p>
-                <p class="text-xl font-bold text-purple-700 mt-1 font-mono">Rp {{ number_format($totalKlaimDiajukan, 0, ',', '.') }}</p>
-                <p class="text-[11px] text-purple-600 font-medium mt-1">BPJS & Swasta</p>
+        <article class="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-sm flex flex-col justify-between h-full">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-[#475569]">Klaim Asuransi Diajukan</span>
+                <div class="w-8 h-8 rounded-lg bg-[#F0FDFA] flex items-center justify-center text-[#0F766E]">
+                    <span class="material-symbols-outlined text-[18px]">health_and_safety</span>
+                </div>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                </svg>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-lg text-[#0F172A] tabular-nums font-bold leading-none">
+                    Rp {{ number_format($totalKlaimDiajukan ?? 0, 0, ',', '.') }}
+                </span>
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#F0FDFA] text-[#0F766E] shrink-0">Diajukan</span>
             </div>
-        </div>
+        </article>
 
-        <!-- Card 4: Tagihan Belum Lunas / Tertunda -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
-            <div>
-                <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Tagihan Tertunda</p>
-                <p class="text-xl font-bold text-amber-700 mt-1 font-mono">Rp {{ number_format($totalTagihanTertunda, 0, ',', '.') }}</p>
-                <p class="text-[11px] text-amber-600 font-medium mt-1">Beban Sisa Pasien</p>
+        <article class="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-sm flex flex-col justify-between h-full">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-[#475569]">Tagihan Tertunda</span>
+                <div class="w-8 h-8 rounded-lg bg-[#FFFBEB] flex items-center justify-center text-[#B45309]">
+                    <span class="material-symbols-outlined text-[18px]">pending_actions</span>
+                </div>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-                </svg>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-lg text-[#0F172A] tabular-nums font-bold leading-none">
+                    Rp {{ number_format($totalTagihanTertunda ?? 0, 0, ',', '.') }}
+                </span>
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#FFFBEB] text-[#B45309] shrink-0">Belum Lunas</span>
             </div>
-        </div>
-    </div>
+        </article>
+    </section>
 
-    <!-- Table Antrean Selesai Diperiksa -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-                <h3 class="text-sm font-bold text-slate-900">
-                    Daftar Pelayanan Selesai Periksa ({{ \Carbon\Carbon::parse($tanggal)->translatedFormat('l, d F Y') }})
-                </h3>
-                <p class="text-xs text-slate-500 mt-0.5">Kelola verifikasi resep, penetapan 4 komponen biaya, serta penagihan tunai dan asuransi</p>
-            </div>
-            <span class="text-xs bg-slate-100 text-slate-700 font-semibold px-2.5 py-1 rounded-full">
-                Total: {{ $kunjungans->count() }} Kunjungan
+    <!-- MAIN CARD — TABEL KUNJUNGAN -->
+    <section class="bg-white border border-[#E2E8F0] rounded-xl shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <h2 class="text-[22px] font-semibold text-[#0F172A]">Tabel Kunjungan</h2>
+            <span class="text-xs text-[#475569] font-medium bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-1 rounded-full tabular-nums self-start sm:self-auto">
+                {{ $kunjungans->count() }} Kunjungan
             </span>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
+        <div class="w-full overflow-x-auto">
+            <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
-                        <th class="py-3 px-4">No. Antrean & Pasien</th>
-                        <th class="py-3 px-4">Dokter & Jaminan</th>
-                        <th class="py-3 px-4 text-center">Status Resep (Kondisi 7)</th>
-                        <th class="py-3 px-4">Billing & Pembayaran</th>
-                        <th class="py-3 px-4 text-center">Status Transaksi</th>
-                        <th class="py-3 px-4 text-center">Aksi Kasir</th>
+                    <tr class="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] text-xs font-semibold">
+                        <th class="py-4 px-5">Pasien</th>
+                        <th class="py-4 px-5">Dokter</th>
+                        <th class="py-4 px-5 whitespace-nowrap">Status Resep</th>
+                        <th class="py-4 px-5 whitespace-nowrap">Status Pembayaran</th>
+                        <th class="py-4 px-5 whitespace-nowrap">Notifikasi</th>
+                        <th class="py-4 px-5 whitespace-nowrap">Transaksi</th>
+                        <th class="py-4 px-5 text-right whitespace-nowrap">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse($kunjungans as $kunjungan)
+                <tbody class="divide-y divide-[#E2E8F0] text-[15px]">
+                    @forelse($kunjungans as $item)
                         @php
-                            $resep = $kunjungan->pemeriksaan?->reseps?->first();
-                            $pembayaran = $kunjungan->pembayaran;
+                            $resep = $item->pemeriksaan?->reseps?->first();
+                            $pembayaran = $item->pembayaran;
                             $hasRevisi = $pembayaran && $pembayaran->revisiTagihans->isNotEmpty();
                         @endphp
-                        <tr class="hover:bg-slate-50/70 transition-colors">
-                            <td class="py-3.5 px-4">
-                                <div class="flex items-center gap-2">
-                                    <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 font-mono font-bold text-xs shrink-0 border border-emerald-200">
-                                        #{{ $kunjungan->nomor_antrean }}
+
+                        <tr class="hover:bg-[#F8FAFC] transition-colors">
+                            <td class="py-4 px-5">
+                                <div class="flex items-center gap-3">
+                                    <span class="inline-flex items-center justify-center min-w-9 h-9 px-2 rounded-lg bg-[#F0FDFA] text-[#0F766E] font-bold text-xs tabular-nums border border-[#0F766E]/20 shrink-0">
+                                        #{{ $item->nomor_antrean }}
                                     </span>
-                                    <div>
-                                        <div class="font-bold text-slate-900">{{ $kunjungan->pasien->nama }}</div>
-                                        <div class="text-[11px] text-slate-500 font-mono">
-                                            RM: {{ $kunjungan->pasien->no_rm }}
-                                        </div>
+                                    <div class="min-w-0">
+                                        <div class="font-medium text-[#0F172A]">{{ $item->pasien->nama }}</div>
+                                        <div class="text-xs text-[#64748B] tabular-nums mt-0.5">RM: {{ $item->pasien->no_rm }}</div>
                                     </div>
                                 </div>
                             </td>
 
-                            <td class="py-3.5 px-4">
-                                <div class="font-medium text-slate-800">{{ $kunjungan->dokter->nama }}</div>
-                                <div class="mt-0.5 flex flex-wrap gap-1">
-                                    @forelse($kunjungan->pasien->asuransiPasiens as $asuransi)
-                                        <span class="inline-block text-[10px] font-semibold px-1.5 py-0.2 rounded
-                                            {{ $asuransi->prioritas === '1' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-purple-50 text-purple-700 border border-purple-200' }}">
-                                            {{ $asuransi->perusahaanAsuransi->nama }} (P{{ $asuransi->prioritas }})
-                                        </span>
-                                    @empty
-                                        <span class="text-[10px] text-slate-500 italic">Umum / Mandiri</span>
-                                    @endforelse
-                                </div>
+                            <td class="py-4 px-5">
+                                <div class="font-medium text-[#0F172A]">{{ $item->dokter->nama }}</div>
+                                <div class="text-xs text-[#64748B] mt-0.5">{{ $item->dokter->spesialis }}</div>
                             </td>
 
-                            <!-- Status Resep (Kondisi Khusus 7) -->
-                            <td class="py-3.5 px-4 text-center">
+                            <td class="py-4 px-5 whitespace-nowrap">
                                 @if($resep)
                                     @if($resep->status === 'ditebus')
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                                            Ditebus (Biaya +)
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#ECFDF5] text-[#047857]">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-[#047857]"></span>
+                                            <span>Ditebus</span>
                                         </span>
                                     @elseif($resep->status === 'dibuat')
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200" title="Resep belum ditebus oleh kasir / pasien">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                                            Belum Ditebus
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-[#D97706] animate-pulse"></span>
+                                            <span>Belum Ditebus</span>
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#FFF1F2] text-[#BE123C]">
                                             Hangus
                                         </span>
                                     @endif
                                 @else
-                                    <span class="text-slate-400 italic text-[11px]">Tanpa Resep</span>
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#F1F5F9] text-[#64748B]">
+                                        Tanpa Resep
+                                    </span>
                                 @endif
                             </td>
 
-                            <!-- Billing & Pembayaran -->
-                            <td class="py-3.5 px-4">
+                            <td class="py-4 px-5 whitespace-nowrap">
                                 @if($pembayaran)
-                                    <div class="font-mono font-bold text-slate-900 text-xs">
-                                        Rp {{ number_format($pembayaran->total_biaya, 0, ',', '.') }}
-                                    </div>
-                                    <div class="flex items-center gap-1 mt-0.5">
+                                    <div class="flex flex-col items-start gap-1">
                                         @if($pembayaran->status === 'lunas')
-                                            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                Lunas
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#ECFDF5] text-[#047857]">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-[#047857]"></span>
+                                                <span>Lunas</span>
                                             </span>
                                         @else
-                                            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                                                Belum Lunas
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span>
+                                                <span>Belum Lunas</span>
                                             </span>
                                         @endif
-
-                                        @if($pembayaran->total_ditanggung_asuransi > 0)
-                                            <span class="text-[10px] text-blue-700 font-mono">
-                                                (Asuransi: Rp {{ number_format($pembayaran->total_ditanggung_asuransi, 0, ',', '.') }})
-                                            </span>
-                                        @endif
+                                        <span class="text-xs font-medium text-[#475569] tabular-nums">
+                                            Rp {{ number_format($pembayaran->total_biaya, 0, ',', '.') }}
+                                        </span>
                                     </div>
-
-                                    <!-- Indikator Revisi Tagihan Dokter (Kondisi Khusus 6) -->
-                                    @if($hasRevisi)
-                                        <div class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] text-amber-800 font-semibold" title="Dokter melakukan revisi diagnosis">
-                                            <span>⚠️ Ada Revisi Dokter</span>
-                                        </div>
-                                    @endif
                                 @else
-                                    <span class="inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-500">
-                                        Belum Dihitung
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#F1F5F9] text-[#475569]">
+                                        Belum Dibuat
                                     </span>
                                 @endif
                             </td>
 
-                            <!-- Status Transaksi (Tutup Transaksi) -->
-                            <td class="py-3.5 px-4 text-center">
+                            <td class="py-4 px-5 whitespace-nowrap">
+                                @if($hasRevisi)
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#D97706] animate-pulse"></span>
+                                        <span>Revisi Diagnosis</span>
+                                    </span>
+                                @else
+                                    <span class="text-xs text-[#94A3B8]">—</span>
+                                @endif
+                            </td>
+
+                            <td class="py-4 px-5 whitespace-nowrap">
                                 @if($pembayaran && $pembayaran->is_closed)
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300">
-                                        🔒 Transaksi Ditutup
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-[#F1F5F9] text-[#475569]">
+                                        <span class="material-symbols-outlined text-[14px]">lock</span>
+                                        <span>Ditutup</span>
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                                        🔓 Terbuka
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-[#F0FDFA] text-[#0F766E] border border-[#0F766E]/20">
+                                        <span class="material-symbols-outlined text-[14px]">lock_open</span>
+                                        <span>Terbuka</span>
                                     </span>
                                 @endif
                             </td>
 
-                            <!-- Aksi Kasir -->
-                            <td class="py-3.5 px-4 text-center">
-                                <a href="{{ route('kasir.pembayaran', $kunjungan->id) }}"
-                                    class="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                                    </svg>
-                                    <span>Proses Pembayaran</span>
-                                </a>
+                            <td class="py-4 px-5 text-right whitespace-nowrap">
+                                @if($pembayaran && $pembayaran->is_closed)
+                                    <a href="{{ route('kasir.pembayaran', $item->id) }}"
+                                        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-xs font-medium transition-colors">
+                                        <span class="material-symbols-outlined text-[16px] text-[#475569]">receipt_long</span>
+                                        <span>Detail Tagihan</span>
+                                    </a>
+                                @else
+                                    <a href="{{ route('kasir.pembayaran', $item->id) }}"
+                                        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium transition-colors shadow-xs">
+                                        <span class="material-symbols-outlined text-[16px]">point_of_sale</span>
+                                        <span>Proses Tagihan</span>
+                                    </a>
+                                @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="py-12 text-center text-slate-400">
-                                <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center">
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                    </svg>
+                            <td colspan="7" class="py-12 text-center text-[#64748B]">
+                                <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-[#F1F5F9] text-[#94A3B8] flex items-center justify-center">
+                                    <span class="material-symbols-outlined text-[24px]">receipt_long</span>
                                 </div>
-                                <div class="font-medium text-slate-600">Tidak ada kunjungan yang siap ditagihkan pada tanggal ini.</div>
-                                <p class="text-xs text-slate-400 mt-1">Pilih tanggal lain atau tunggu dokter menyelesaikan pemeriksaan.</p>
+                                <p class="font-medium text-[#0F172A] text-sm">Belum ada kunjungan siap bayar pada tanggal ini</p>
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-    </div>
-
+    </section>
 </div>

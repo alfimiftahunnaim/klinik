@@ -1,501 +1,487 @@
-<div class="space-y-6">
+@php
+    $komponenLabels = [
+        'pendaftaran' => 'Biaya Pendaftaran',
+        'pemeriksaan' => 'Biaya Pemeriksaan',
+        'tindakan' => 'Biaya Tindakan',
+        'obat' => 'Biaya Obat',
+    ];
+    $klaimPendingCount = $pembayaran?->klaims?->where('status', 'diajukan')->count() ?? 0;
+    $hasRevisi = $pembayaran && $pembayaran->revisiTagihans->isNotEmpty();
+@endphp
 
-    <!-- Top Navigation & Title Bar -->
-    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <div class="flex items-center gap-2">
-                <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 font-mono font-bold text-xs">
+<div class="space-y-6">
+    <!-- CONTEXTUAL TOP BAR -->
+    <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
+        <div class="flex items-center gap-3 flex-wrap">
+            <a href="{{ route('kasir.dashboard') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F1F5F9] text-[#475569] hover:text-[#0F172A] text-xs font-medium transition-colors">
+                <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+                <span>Kembali ke Kasir</span>
+            </a>
+            <div class="h-5 w-px bg-[#E2E8F0] hidden sm:block"></div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <h1 class="text-lg font-semibold text-[#0F172A] tracking-tight">Proses Tagihan</h1>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F1F5F9] text-[#0F172A] tabular-nums border border-[#E2E8F0]">
+                    {{ $pendaftaran->pasien->nama }} &bull; {{ $pendaftaran->pasien->no_rm }}
+                </span>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F0FDFA] text-[#0F766E] border border-[#0F766E]/20 tabular-nums">
                     #{{ $pendaftaran->nomor_antrean }}
                 </span>
-                <h2 class="text-lg font-bold text-slate-900 tracking-tight">Billing & Pembayaran Pelayanan Rawat Jalan</h2>
-                @if($pembayaran?->is_closed)
-                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300">
-                        🔒 Transaksi Ditutup
-                    </span>
-                @else
-                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                        🔓 Transaksi Terbuka
+                @if($hasRevisi)
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#D97706] animate-pulse"></span>
+                        <span>Revisi Diagnosis</span>
                     </span>
                 @endif
             </div>
-            <p class="text-xs text-slate-500 mt-0.5">Penetapan 4 komponen biaya, penebusan resep, serta penyelesaian klaim asuransi (BPJS & Swasta)</p>
-        </div>
-
-        <a href="{{ route('kasir.dashboard') }}"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-            </svg>
-            <span>Kembali ke Dashboard Kasir</span>
-        </a>
-    </div>
-
-    <!-- Alert Revisi Tagihan Dokter (Kondisi Khusus 6) -->
-    @if($pembayaran && $pembayaran->revisiTagihans->isNotEmpty())
-        <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-3 shadow-xs">
-            <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 font-bold text-sm">
-                ⚠️
-            </div>
-            <div class="flex-1">
-                <div class="font-bold text-amber-950">Peringatan: Dokter Melakukan Revisi Diagnosis Klinis (Kondisi Khusus 6)</div>
-                <div class="mt-1 space-y-1">
-                    @foreach($pembayaran->revisiTagihans as $rev)
-                        <div class="p-2 rounded-lg bg-white/70 border border-amber-200 text-[11px] text-amber-900">
-                            <strong>{{ $rev->waktu->format('d/m/Y H:i') }} WIB:</strong> {{ $rev->alasan }}
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        </div>
-    @endif
-
-    <!-- Kartu Informasi Pasien & Jaminan Asuransi -->
-    <div class="bg-gradient-to-br from-emerald-50/60 to-teal-50/40 p-6 rounded-2xl border border-emerald-200 shadow-xs">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-            <div>
-                <span class="text-slate-500">Nama Pasien:</span>
-                <div class="font-bold text-slate-900 text-sm mt-0.5">{{ $pendaftaran->pasien->nama }}</div>
-                <div class="text-[11px] text-slate-500 font-mono">RM: {{ $pendaftaran->pasien->no_rm }} &bull; NIK: {{ $pendaftaran->pasien->nomor_identitas }}</div>
-            </div>
-
-            <div>
-                <span class="text-slate-500">Dokter Pemeriksa:</span>
-                <div class="font-semibold text-slate-900 mt-0.5">{{ $pendaftaran->dokter->nama }}</div>
-                <div class="text-[11px] text-slate-500">{{ $pendaftaran->dokter->spesialis }}</div>
-            </div>
-
-            <div class="lg:col-span-2">
-                <span class="text-slate-500">Kepemilikan Asuransi (Kondisi Khusus 3):</span>
-                <div class="mt-1 flex flex-wrap gap-2">
-                    @forelse($asuransiPasiens as $asuransi)
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold
-                            {{ $asuransi->prioritas === '1' ? 'bg-blue-100 text-blue-800 border border-blue-200' : 'bg-purple-100 text-purple-800 border border-purple-200' }}">
-                            <span>{{ $asuransi->perusahaanAsuransi->nama }}</span>
-                            <span class="text-[10px] font-mono font-normal">({{ $asuransi->nomor_polis }})</span>
-                            <span class="text-[9px] uppercase tracking-wider bg-white/80 px-1 py-0.2 rounded font-bold">Prioritas {{ $asuransi->prioritas }}</span>
-                        </span>
-                    @empty
-                        <span class="text-slate-500 italic">Pasien Umum / Tunai</span>
-                    @endforelse
-                </div>
-            </div>
         </div>
     </div>
 
-    <!-- Section A: Manajemen & Penebusan Resep Obat (Kondisi Khusus 7 & 2) -->
-    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-slate-100 gap-2">
-            <div>
-                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <span>A. Status Peresepan & Penebusan Obat (Kondisi Khusus 7)</span>
-                    @if($resep)
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider
-                            {{ $resep->status === 'ditebus' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : ($resep->status === 'dibuat' ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-rose-100 text-rose-800 border border-rose-200') }}">
-                            {{ $resep->status === 'ditebus' ? 'Sudah Ditebus' : ($resep->status === 'dibuat' ? 'Resep Belum Ditebus' : 'Hangus') }}
-                        </span>
-                    @endif
-                </h3>
-                <p class="text-[11px] text-slate-500 mt-0.5">Aturan: Hanya resep berstatus DITEBUS yang biayanya dihitung ke dalam komponen tagihan</p>
-            </div>
+    <!-- 2-COLUMN SPLIT LAYOUT (62% Left Breakdown, 38% Right Settlement Panel) -->
+    <div class="grid grid-cols-1 lg:grid-cols-[62%_minmax(0,1fr)] gap-6 items-start">
 
-            @if($resep && ! $pembayaran->is_closed)
-                <div class="flex items-center gap-2">
-                    @if($resep->status !== 'ditebus')
-                        <button type="button" wire:click="tebusResep({{ $resep->id }})"
-                            class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            <span>Tebus Resep & Masukkan Biaya</span>
-                        </button>
-                    @endif
-
-                    @if($resep->status !== 'hangus')
-                        <button type="button" wire:click="hanguskanResep({{ $resep->id }})"
-                            class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors cursor-pointer">
-                            <span>Tandai Hangus (Rp 0)</span>
-                        </button>
-                    @endif
-                </div>
+        <!-- LEFT COLUMN (62%) -->
+        <div class="space-y-6">
+            @if($hasRevisi)
+                <section class="p-4 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] space-y-2">
+                    <div class="flex items-center gap-2 font-semibold text-[#B45309]">
+                        <span class="material-symbols-outlined text-[18px] shrink-0">warning</span>
+                        <span>Revisi Diagnosis dari Dokter</span>
+                    </div>
+                    <div class="space-y-1.5">
+                        @foreach($pembayaran->revisiTagihans->sortByDesc('waktu') as $rev)
+                            <div class="px-3 py-2 rounded-lg bg-white/80 border border-[#FDE68A] flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-[#0F172A] font-medium">{{ $rev->alasan }}</span>
+                                <span class="text-[#64748B] tabular-nums">{{ $rev->waktu?->format('d/m/Y H:i') }} WIB</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
             @endif
-        </div>
 
-        @if($resep)
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead>
-                        <tr class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
-                            <th class="py-2.5 px-3">Nama Obat</th>
-                            <th class="py-2.5 px-3 text-center">Jumlah</th>
-                            <th class="py-2.5 px-3">Aturan Pakai</th>
-                            <th class="py-2.5 px-3 text-center">Ketersediaan Fisik</th>
-                            <th class="py-2.5 px-3 text-right">Harga Satuan</th>
-                            <th class="py-2.5 px-3 text-right">Subtotal</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
+            <!-- CARD 1: PENEBUSAN RESEP OBAT -->
+            <section class="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
+                    <div class="flex items-center gap-2.5">
+                        <span class="material-symbols-outlined text-[20px] text-[#0F766E]">medication</span>
+                        <h2 class="text-[22px] font-semibold text-[#0F172A]">Resep Obat</h2>
+                        @if($resep)
+                            @if($resep->status === 'ditebus')
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#ECFDF5] text-[#047857]">Ditebus</span>
+                            @elseif($resep->status === 'dibuat')
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#D97706] animate-pulse"></span>
+                                    <span>Belum Ditebus</span>
+                                </span>
+                            @else
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#FFF1F2] text-[#BE123C]">Hangus</span>
+                            @endif
+                        @else
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F1F5F9] text-[#64748B]">Tanpa Resep</span>
+                        @endif
+                    </div>
+
+                    @if($resep && ! $pembayaran->is_closed)
+                        <div class="flex flex-wrap items-center gap-2">
+                            @if($resep->status !== 'ditebus')
+                                <button
+                                    type="button"
+                                    wire:click="tebusResep({{ $resep->id }})"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium transition-colors shadow-xs cursor-pointer"
+                                >
+                                    <span class="material-symbols-outlined text-[16px]">check_circle</span>
+                                    <span>Tebus Resep &amp; Masukkan ke Tagihan</span>
+                                </button>
+                            @endif
+
+                            @if($resep->status !== 'hangus' && $resep->status !== 'ditebus')
+                                <button
+                                    type="button"
+                                    wire:click="hanguskanResep({{ $resep->id }})"
+                                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#475569] text-xs font-medium transition-colors cursor-pointer"
+                                >
+                                    <span>Hanguskan</span>
+                                </button>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+
+                @if($resep && $resep->detailReseps->isNotEmpty())
+                    <div class="divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-lg overflow-hidden">
                         @foreach($resep->detailReseps as $detail)
                             @php
-                                $subtotal = $detail->tersedia_saat_resep ? ($detail->jumlah * $detail->obat->harga) : 0;
+                                $subtotalObat = $detail->tersedia_saat_resep ? ($detail->jumlah * $detail->obat->harga) : 0;
                             @endphp
-                            <tr>
-                                <td class="py-2.5 px-3 font-semibold text-slate-900">{{ $detail->obat->nama_obat }}</td>
-                                <td class="py-2.5 px-3 text-center font-mono">{{ $detail->jumlah }} {{ $detail->obat->satuan }}</td>
-                                <td class="py-2.5 px-3 text-slate-600">{{ $detail->aturan_pakai }}</td>
-                                <td class="py-2.5 px-3 text-center">
+                            <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-white">
+                                <div class="min-w-0">
+                                    <div class="text-sm font-medium text-[#0F172A]">{{ $detail->obat->nama_obat }}</div>
+                                    <div class="text-xs text-[#64748B] mt-0.5">
+                                        <span class="tabular-nums font-medium text-[#475569]">{{ $detail->jumlah }} {{ $detail->obat->satuan }}</span>
+                                        <span>&bull;</span>
+                                        <span>{{ $detail->aturan_pakai }}</span>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center gap-3 shrink-0">
                                     @if($detail->tersedia_saat_resep)
-                                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                            Tersedia di Apotek
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#ECFDF5] text-[#047857]">
+                                            Tersedia
                                         </span>
                                     @else
-                                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                                            Stok Habis (Luar)
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
+                                            Stok Habis
                                         </span>
                                     @endif
-                                </td>
-                                <td class="py-2.5 px-3 text-right font-mono">
-                                    Rp {{ number_format($detail->obat->harga, 0, ',', '.') }}
-                                </td>
-                                <td class="py-2.5 px-3 text-right font-mono font-semibold">
-                                    @if($detail->tersedia_saat_resep)
-                                        Rp {{ number_format($subtotal, 0, ',', '.') }}
-                                    @else
-                                        <span class="text-slate-400 italic">Rp 0 (Tebus Luar)</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @else
-            <p class="text-xs text-slate-400 italic">Pemeriksaan ini tidak disertai resep obat.</p>
-        @endif
-    </div>
 
-    <!-- Section B: Rincian 4 Komponen Biaya (komponen_biayas) -->
-    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-            <div>
-                <h3 class="text-sm font-bold text-slate-900">B. Rincian 4 Komponen Biaya Pelayanan</h3>
-                <p class="text-[11px] text-slate-500">Perhitungan terstruktur: Biaya Pendaftaran, Pemeriksaan Dokter, Tindakan, dan Obat</p>
-            </div>
-            <div class="text-right">
-                <span class="text-[11px] text-slate-500 uppercase tracking-wider block">Total Tagihan:</span>
-                <span class="font-mono text-lg font-bold text-slate-900">Rp {{ number_format($pembayaran->total_biaya, 0, ',', '.') }}</span>
-            </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            @foreach($pembayaran->komponenBiayas as $komponen)
-                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-slate-800 text-xs capitalize">Biaya {{ $komponen->jenis }}</span>
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider
-                            {{ $komponen->status_bayar === 'lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
-                            {{ $komponen->status_bayar }}
-                        </span>
-                    </div>
-
-                    <div class="font-mono font-bold text-base text-slate-900">
-                        Rp {{ number_format($komponen->jumlah, 0, ',', '.') }}
-                    </div>
-
-                    <div class="text-[11px] text-slate-500 space-y-0.5 pt-1 border-t border-slate-200/60 font-mono">
-                        <div class="flex justify-between">
-                            <span>Asuransi:</span>
-                            <span class="text-blue-700 font-semibold">Rp {{ number_format($komponen->ditanggung_asuransi, 0, ',', '.') }}</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span>Pasien:</span>
-                            <span class="text-slate-800 font-semibold">Rp {{ number_format($komponen->ditanggung_pasien, 0, ',', '.') }}</span>
-                        </div>
-                    </div>
-                </div>
-            @endforeach
-        </div>
-
-        <!-- Summary Totals Pill -->
-        <div class="p-4 rounded-xl bg-slate-900 text-white flex flex-col sm:flex-row items-center justify-between gap-4 font-mono">
-            <div class="flex items-center gap-6 text-xs">
-                <div>
-                    <span class="text-slate-400 block text-[10px] uppercase tracking-wider">Total Biaya</span>
-                    <span class="text-base font-bold text-white">Rp {{ number_format($pembayaran->total_biaya, 0, ',', '.') }}</span>
-                </div>
-                <div>
-                    <span class="text-slate-400 block text-[10px] uppercase tracking-wider">Ditanggung Asuransi</span>
-                    <span class="text-base font-bold text-blue-300">Rp {{ number_format($pembayaran->total_ditanggung_asuransi, 0, ',', '.') }}</span>
-                </div>
-                <div>
-                    <span class="text-slate-400 block text-[10px] uppercase tracking-wider">Beban Pasien</span>
-                    <span class="text-base font-bold text-amber-300">Rp {{ number_format($pembayaran->total_ditanggung_pasien, 0, ',', '.') }}</span>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <span class="text-[11px] font-sans text-slate-400">Status Pembayaran:</span>
-                <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider
-                    {{ $pembayaran->status === 'lunas' ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white' }}">
-                    {{ $pembayaran->status === 'lunas' ? 'LUNAS' : 'BELUM LUNAS' }}
-                </span>
-            </div>
-        </div>
-    </div>
-
-    <!-- Section C: Metode Pembayaran (Tunai vs Klaim Asuransi) -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-        <!-- Opsi 1: Pembayaran Tunai Penuh -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4 flex flex-col justify-between">
-            <div class="space-y-2">
-                <div class="flex items-center gap-2">
-                    <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs">
-                        1
-                    </span>
-                    <h3 class="text-sm font-bold text-slate-900">Pembayaran Tunai Penuh (Umum / Mandiri)</h3>
-                </div>
-                <p class="text-xs text-slate-500">
-                    Gunakan opsi ini jika pasien membayar 100% biaya secara mandiri tanpa menggunakan fasilitas asuransi. Seluruh 4 komponen biaya akan otomatis ditandai Lunas.
-                </p>
-            </div>
-
-            <div class="pt-4 border-t border-slate-100">
-                <button type="button" wire:click="bayarTunaiPenuh"
-                    @if($pembayaran->is_closed) disabled @endif
-                    class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                    </svg>
-                    <span>Terima Pembayaran Tunai Penuh (Rp {{ number_format($pembayaran->total_biaya, 0, ',', '.') }})</span>
-                </button>
-            </div>
-        </div>
-
-        <!-- Opsi 2: Pengajuan Klaim Asuransi (Kondisi Khusus 3: Dual Asuransi) -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-            <div class="space-y-1">
-                <div class="flex items-center gap-2">
-                    <span class="w-7 h-7 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center font-bold text-xs">
-                        2
-                    </span>
-                    <h3 class="text-sm font-bold text-slate-900">Pengajuan Klaim Asuransi (Kondisi Khusus 3 & 4)</h3>
-                </div>
-                <p class="text-xs text-slate-500">Mendukung koordinasi manfaat hingga 2 asuransi (Prioritas 1 Primer & Prioritas 2 Sekunder)</p>
-            </div>
-
-            @if($asuransiPasiens->isNotEmpty())
-                <form wire:submit.prevent="ajukanKlaimAsuransi" class="space-y-3 pt-2">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-800 mb-1">Pilih Perusahaan Asuransi Pasien *</label>
-                        <select wire:model="selectedAsuransiId" required
-                            class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-purple-500">
-                            @foreach($asuransiPasiens as $asuransi)
-                                <option value="{{ $asuransi->perusahaan_asuransi_id }}">
-                                    {{ $asuransi->perusahaanAsuransi->nama }} (Polis: {{ $asuransi->nomor_polis }}) - Prioritas {{ $asuransi->prioritas }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-1">Prioritas Klaim *</label>
-                            <select wire:model="prioritasKlaim" required
-                                class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white">
-                                <option value="1">Prioritas 1 (Primer)</option>
-                                <option value="2">Prioritas 2 (Sekunder)</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-1">Nominal Diajukan (Rp) *</label>
-                            <input type="number" wire:model="nominalKlaim" min="1" step="1" required
-                                class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white font-mono">
-                        </div>
-                    </div>
-
-                    <button type="submit"
-                        @if($pembayaran->is_closed) disabled @endif
-                        class="w-full py-2.5 px-4 bg-purple-600 hover:bg-purple-700 disabled:bg-slate-300 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                        </svg>
-                        <span>Kirim Pengajuan Klaim</span>
-                    </button>
-                </form>
-            @else
-                <div class="p-3.5 rounded-xl bg-slate-50 text-slate-500 text-xs italic">
-                    Pasien ini tidak memiliki kartu asuransi yang terdaftar di rekam medis.
-                </div>
-            @endif
-        </div>
-
-    </div>
-
-    <!-- Tabel Daftar Pengajuan Klaim & Keputusan (Kondisi Khusus 4) -->
-    @if($pembayaran->klaims->isNotEmpty())
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div>
-                    <h3 class="text-sm font-bold text-slate-900">Riwayat & Keputusan Klaim Asuransi (Kondisi Khusus 4)</h3>
-                    <p class="text-[11px] text-slate-500">Input keputusan asuransi (Disetujui penuh / Sebagian tindakan / Ditolak)</p>
-                </div>
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead>
-                        <tr class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
-                            <th class="py-2.5 px-3">Perusahaan Asuransi</th>
-                            <th class="py-2.5 px-3 text-center">Prioritas</th>
-                            <th class="py-2.5 px-3 text-right">Jumlah Diajukan</th>
-                            <th class="py-2.5 px-3 text-right">Jumlah Disetujui</th>
-                            <th class="py-2.5 px-3 text-center">Status Keputusan</th>
-                            <th class="py-2.5 px-3 text-center">Aksi Respon</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @foreach($pembayaran->klaims as $klaim)
-                            <tr>
-                                <td class="py-3 px-3 font-semibold text-slate-900">{{ $klaim->perusahaanAsuransi->nama }}</td>
-                                <td class="py-3 px-3 text-center">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold font-mono
-                                        {{ $klaim->prioritas === '1' ? 'bg-blue-50 text-blue-700' : 'bg-purple-50 text-purple-700' }}">
-                                        P{{ $klaim->prioritas }}
+                                    <span class="text-sm font-semibold text-[#0F172A] tabular-nums min-w-[96px] text-right">
+                                        Rp {{ number_format($subtotalObat, 0, ',', '.') }}
                                     </span>
-                                </td>
-                                <td class="py-3 px-3 text-right font-mono font-medium">Rp {{ number_format($klaim->jumlah_diajukan, 0, ',', '.') }}</td>
-                                <td class="py-3 px-3 text-right font-mono font-bold text-emerald-700">Rp {{ number_format($klaim->jumlah_disetujui, 0, ',', '.') }}</td>
-                                <td class="py-3 px-3 text-center">
-                                    @if($klaim->status === 'disetujui')
-                                        <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                            Disetujui Penuh
-                                        </span>
-                                    @elseif($klaim->status === 'sebagian')
-                                        <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200" title="Klaim hanya menanggung sebagian biaya">
-                                            Disetujui Sebagian
-                                        </span>
-                                    @elseif($klaim->status === 'ditolak')
-                                        <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                            Ditolak Asuransi
-                                        </span>
-                                    @else
-                                        <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 animate-pulse">
-                                            Menunggu Keputusan
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="py-3 px-3 text-center">
-                                    @if(! $pembayaran->is_closed)
-                                        <button type="button" wire:click="bukaModalKeputusan({{ $klaim->id }})"
-                                            class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-semibold transition-colors cursor-pointer">
-                                            Input Respon
-                                        </button>
-                                    @else
-                                        <span class="text-slate-400 italic text-[11px]">- Terkunci -</span>
-                                    @endif
-                                </td>
-                            </tr>
+                                </div>
+                            </div>
                         @endforeach
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Pelunasan Sisa Beban Pasien jika ada klaim ditolak / sebagian -->
-            @if($pembayaran->total_ditanggung_pasien > 0 && $pembayaran->status === 'belum_lunas')
-                <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <div class="text-xs text-amber-900">
-                        <span class="font-bold">Sisa Tanggungan Pasien Pasca Keputusan Asuransi:</span>
-                        <div class="font-mono text-sm font-bold text-amber-950 mt-0.5">
-                            Rp {{ number_format($pembayaran->total_ditanggung_pasien, 0, ',', '.') }}
-                        </div>
-                        <p class="text-[11px] text-amber-800">Biaya ini tidak di-cover asuransi dan menjadi kewajiban pasien.</p>
                     </div>
+                @else
+                    <p class="text-xs text-[#64748B]">Tidak ada resep obat untuk kunjungan ini.</p>
+                @endif
+            </section>
 
-                    @if(! $pembayaran->is_closed)
-                        <button type="button" wire:click="bayarSisaPasien"
-                            class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer shrink-0">
-                            Bayar Sisa Tanggungan Pasien Tunai
-                        </button>
+            <!-- CARD 2: RINCIAN 4 KOMPONEN BIAYA -->
+            <section class="bg-white border border-[#E2E8F0] rounded-xl shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-[#E2E8F0] flex items-center justify-between">
+                    <h2 class="text-[22px] font-semibold text-[#0F172A]">Rincian Biaya</h2>
+                </div>
+
+                <div class="w-full overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] text-xs font-semibold">
+                                <th class="py-3.5 px-5">Komponen</th>
+                                <th class="py-3.5 px-4 text-right whitespace-nowrap">Total Biaya</th>
+                                <th class="py-3.5 px-4 text-right whitespace-nowrap">Ditanggung Asuransi</th>
+                                <th class="py-3.5 px-4 text-right whitespace-nowrap">Beban Pasien</th>
+                                <th class="py-3.5 px-5 text-right whitespace-nowrap">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#E2E8F0] text-[13px]">
+                            @foreach($pembayaran->komponenBiayas as $komponen)
+                                <tr class="hover:bg-[#F8FAFC] transition-colors">
+                                    <td class="py-3.5 px-5 font-medium text-[#0F172A]">
+                                        {{ $komponenLabels[$komponen->jenis] ?? ('Biaya ' . ucfirst($komponen->jenis)) }}
+                                    </td>
+                                    <td class="py-3.5 px-4 text-right font-medium text-[#0F172A] tabular-nums whitespace-nowrap">
+                                        Rp {{ number_format($komponen->jumlah, 0, ',', '.') }}
+                                    </td>
+                                    <td class="py-3.5 px-4 text-right font-medium text-[#0F766E] tabular-nums whitespace-nowrap">
+                                        Rp {{ number_format($komponen->ditanggung_asuransi, 0, ',', '.') }}
+                                    </td>
+                                    <td class="py-3.5 px-4 text-right font-semibold text-[#0F172A] tabular-nums whitespace-nowrap">
+                                        Rp {{ number_format($komponen->ditanggung_pasien, 0, ',', '.') }}
+                                    </td>
+                                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                        @if($komponen->status_bayar === 'lunas')
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#ECFDF5] text-[#047857]">
+                                                Lunas
+                                            </span>
+                                        @else
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
+                                                Belum Lunas
+                                            </span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- RIGHT COLUMN (38% STICKY SETTLEMENT PANEL) -->
+        <aside class="lg:sticky lg:top-6 space-y-5">
+            <!-- HIGH-CONTRAST SUMMARY CARD (#0F172A) -->
+            <section class="bg-[#0F172A] text-[#F8FAFC] rounded-xl p-6 shadow-sm space-y-5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium text-[#F8FAFC]/70">Ringkasan Penyelesaian</span>
+                    @if($pembayaran->status === 'lunas')
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#047857] text-white">
+                            Lunas
+                        </span>
+                    @else
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#B45309] text-white">
+                            Belum Lunas
+                        </span>
                     @endif
                 </div>
-            @endif
-        </div>
-    @endif
 
-    <!-- Section D: Validasi & Penutupan Transaksi (tutupTransaksi) -->
-    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div class="space-y-2.5 pt-2 border-t border-white/10 text-[13px]">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[#F8FAFC]/75">Total Tagihan</span>
+                        <span class="font-medium tabular-nums">Rp {{ number_format($pembayaran->total_biaya ?? 0, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-[#F8FAFC]/75">Ditanggung Asuransi</span>
+                        <span class="font-medium tabular-nums text-[#14B8A6]">Rp {{ number_format($pembayaran->total_ditanggung_asuransi ?? 0, 0, ',', '.') }}</span>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-white/15 flex items-baseline justify-between gap-3">
+                    <span class="text-sm font-medium text-[#F8FAFC]/90">Sisa Beban Pasien</span>
+                    <span class="text-[28px] tabular-nums font-bold text-[#F8FAFC] leading-none">
+                        Rp {{ number_format($pembayaran->total_ditanggung_pasien ?? 0, 0, ',', '.') }}
+                    </span>
+                </div>
+            </section>
+
+            <!-- PAYMENT METHOD TABS CARD (Tunai Penuh / Klaim Asuransi) -->
+            <section
+                x-data="{ tab: @js(($pembayaran->klaims->isNotEmpty() || $asuransiPasiens->isNotEmpty()) ? 'asuransi' : 'tunai') }"
+                class="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-sm space-y-5"
+            >
+                <!-- Segmented Tabs -->
+                <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#F1F5F9] border border-[#E2E8F0]">
+                    <button
+                        type="button"
+                        @click="tab = 'tunai'"
+                        :class="tab === 'tunai' ? 'bg-white text-[#0F172A] shadow-xs font-semibold' : 'text-[#475569] hover:text-[#0F172A] font-medium'"
+                        class="py-2 px-3 rounded-md text-xs transition-all cursor-pointer"
+                    >
+                        Tunai Penuh
+                    </button>
+                    <button
+                        type="button"
+                        @click="tab = 'asuransi'"
+                        :class="tab === 'asuransi' ? 'bg-white text-[#0F172A] shadow-xs font-semibold' : 'text-[#475569] hover:text-[#0F172A] font-medium'"
+                        class="py-2 px-3 rounded-md text-xs transition-all cursor-pointer"
+                    >
+                        Klaim Asuransi
+                    </button>
+                </div>
+
+                <!-- TAB 1: TUNAI PENUH -->
+                <div x-show="tab === 'tunai'" x-cloak class="space-y-4">
+                    <p class="text-xs text-[#64748B]">
+                        Pelunasan mandiri 100% tanpa klaim asuransi.
+                    </p>
+
+                    <button
+                        type="button"
+                        wire:click="bayarTunaiPenuh"
+                        @if($pembayaran->is_closed || $pembayaran->status === 'lunas') disabled @endif
+                        class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F766E] hover:bg-[#115E59] disabled:bg-[#CBD5E1] disabled:cursor-not-allowed text-white font-semibold text-xs transition-colors shadow-xs cursor-pointer"
+                    >
+                        <span class="material-symbols-outlined text-[18px]">payments</span>
+                        <span>Terima Pembayaran Tunai Penuh</span>
+                    </button>
+                </div>
+
+                <!-- TAB 2: KLAIM ASURANSI -->
+                <div x-show="tab === 'asuransi'" x-cloak class="space-y-5">
+                    @if($asuransiPasiens->isNotEmpty())
+                        <form wire:submit="ajukanKlaimAsuransi" class="space-y-3">
+                            <label class="block">
+                                <span class="block text-xs font-medium text-[#0F172A] mb-1">Perusahaan Asuransi *</span>
+                                <select
+                                    wire:model="selectedAsuransiId"
+                                    required
+                                    class="w-full px-3 py-2 rounded-lg bg-white border border-[#E2E8F0] text-[#0F172A] text-xs focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E] focus:outline-none"
+                                >
+                                    <option value="">Pilih asuransi</option>
+                                    @foreach($asuransiPasiens as $asuransi)
+                                        <option value="{{ $asuransi->perusahaan_asuransi_id }}">
+                                            {{ $asuransi->perusahaanAsuransi->nama }} ({{ $asuransi->nomor_polis }}) &bull; P{{ $asuransi->prioritas }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @error('selectedAsuransiId')
+                                    <span class="text-xs text-[#BE123C] mt-1 block">{{ $message }}</span>
+                                @enderror
+                            </label>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <label class="block">
+                                    <span class="block text-xs font-medium text-[#0F172A] mb-1">Prioritas *</span>
+                                    <select
+                                        wire:model="prioritasKlaim"
+                                        required
+                                        class="w-full px-3 py-2 rounded-lg bg-white border border-[#E2E8F0] text-[#0F172A] text-xs focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E] focus:outline-none"
+                                    >
+                                        <option value="1">Prioritas 1</option>
+                                        <option value="2">Prioritas 2</option>
+                                    </select>
+                                    @error('prioritasKlaim')
+                                        <span class="text-xs text-[#BE123C] mt-1 block">{{ $message }}</span>
+                                    @enderror
+                                </label>
+
+                                <label class="block">
+                                    <span class="block text-xs font-medium text-[#0F172A] mb-1">Nominal (Rp) *</span>
+                                    <input
+                                        type="number"
+                                        wire:model="nominalKlaim"
+                                        min="1"
+                                        step="1"
+                                        required
+                                        class="w-full px-3 py-2 rounded-lg bg-white border border-[#E2E8F0] text-[#0F172A] text-xs tabular-nums focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E] focus:outline-none"
+                                    >
+                                    @error('nominalKlaim')
+                                        <span class="text-xs text-[#BE123C] mt-1 block">{{ $message }}</span>
+                                    @enderror
+                                </label>
+                            </div>
+
+                            <button
+                                type="submit"
+                                @if($pembayaran->is_closed) disabled @endif
+                                class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F766E] hover:bg-[#115E59] disabled:bg-[#CBD5E1] disabled:cursor-not-allowed text-white font-semibold text-xs transition-colors shadow-xs cursor-pointer"
+                            >
+                                <span class="material-symbols-outlined text-[18px]">health_and_safety</span>
+                                <span>Ajukan Klaim Asuransi</span>
+                            </button>
+                        </form>
+                    @else
+                        <div class="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#64748B]">
+                            Pasien tidak memiliki asuransi terdaftar.
+                        </div>
+                    @endif
+
+                    <!-- Daftar Klaim yang Diajukan -->
+                    @if($pembayaran->klaims->isNotEmpty())
+                        <div class="pt-4 border-t border-[#E2E8F0] space-y-3">
+                            <span class="block text-xs font-semibold text-[#475569]">Daftar Klaim</span>
+
+                            @foreach($pembayaran->klaims as $klaim)
+                                <div class="p-3.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] space-y-2.5">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div>
+                                            <div class="text-xs font-semibold text-[#0F172A]">
+                                                {{ $klaim->perusahaanAsuransi->nama }}
+                                                <span class="text-[#0F766E]">(P{{ $klaim->prioritas }})</span>
+                                            </div>
+                                            <div class="text-xs text-[#64748B] tabular-nums mt-0.5">
+                                                Diajukan: Rp {{ number_format($klaim->jumlah_diajukan, 0, ',', '.') }}
+                                                &bull;
+                                                Disetujui: <span class="font-semibold text-[#0F172A]">Rp {{ number_format($klaim->jumlah_disetujui, 0, ',', '.') }}</span>
+                                            </div>
+                                        </div>
+
+                                        @if($klaim->status === 'disetujui')
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#ECFDF5] text-[#047857] shrink-0">Disetujui</span>
+                                        @elseif($klaim->status === 'sebagian')
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] shrink-0">Sebagian</span>
+                                        @elseif($klaim->status === 'ditolak')
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#FFF1F2] text-[#BE123C] shrink-0">Ditolak</span>
+                                        @else
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F0FDFA] text-[#0F766E] border border-[#0F766E]/20 shrink-0">Diajukan</span>
+                                        @endif
+                                    </div>
+
+                                    @if(! $pembayaran->is_closed)
+                                        @if($selectedKlaimId === $klaim->id)
+                                            <form wire:submit="prosesKeputusanKlaim" class="pt-2.5 border-t border-[#E2E8F0] space-y-2.5">
+                                                <label class="block">
+                                                    <span class="block text-[11px] font-medium text-[#475569] mb-1">Keputusan Asuransi</span>
+                                                    <select
+                                                        wire:model.live="statusKeputusan"
+                                                        required
+                                                        class="w-full px-2.5 py-2 rounded-lg bg-white border border-[#E2E8F0] text-[#0F172A] text-xs focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E] focus:outline-none"
+                                                    >
+                                                        <option value="disetujui">Disetujui Penuh</option>
+                                                        <option value="sebagian">Disetujui Sebagian</option>
+                                                        <option value="ditolak">Ditolak</option>
+                                                    </select>
+                                                    @error('statusKeputusan')
+                                                        <span class="text-xs text-[#BE123C] mt-1 block">{{ $message }}</span>
+                                                    @enderror
+                                                </label>
+
+                                                @if($statusKeputusan === 'sebagian')
+                                                    <label class="block">
+                                                        <span class="block text-[11px] font-medium text-[#475569] mb-1">Nominal Disetujui (Rp)</span>
+                                                        <input
+                                                            type="number"
+                                                            wire:model="nominalDisetujui"
+                                                            min="0"
+                                                            step="1"
+                                                            required
+                                                            class="w-full px-2.5 py-2 rounded-lg bg-white border border-[#E2E8F0] text-[#0F172A] text-xs tabular-nums focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E] focus:outline-none"
+                                                        >
+                                                        @error('nominalDisetujui')
+                                                            <span class="text-xs text-[#BE123C] mt-1 block">{{ $message }}</span>
+                                                        @enderror
+                                                    </label>
+                                                @endif
+
+                                                <div class="flex items-center justify-end gap-2">
+                                                    <button
+                                                        type="button"
+                                                        wire:click="$set('selectedKlaimId', null)"
+                                                        class="px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F1F5F9] text-[#475569] text-xs font-medium cursor-pointer"
+                                                    >
+                                                        Batal
+                                                    </button>
+                                                    <button
+                                                        type="submit"
+                                                        class="px-3 py-1.5 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold cursor-pointer"
+                                                    >
+                                                        Simpan Keputusan
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        @else
+                                            <button
+                                                type="button"
+                                                wire:click="bukaModalKeputusan({{ $klaim->id }})"
+                                                class="w-full py-1.5 px-3 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F1F5F9] text-[#0F172A] text-xs font-medium transition-colors cursor-pointer"
+                                            >
+                                                {{ $klaim->status === 'diajukan' ? 'Input Keputusan Klaim' : 'Ubah Keputusan' }}
+                                            </button>
+                                        @endif
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    <!-- Pelunasan Porsi Pasien -->
+                    @if($pembayaran->total_ditanggung_pasien > 0 && $pembayaran->status === 'belum_lunas' && ! $pembayaran->is_closed)
+                        <div class="pt-4 border-t border-[#E2E8F0]">
+                            <button
+                                type="button"
+                                wire:click="bayarSisaPasien"
+                                class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white font-semibold text-xs transition-colors cursor-pointer"
+                            >
+                                <span class="material-symbols-outlined text-[18px]">point_of_sale</span>
+                                <span>Lunasi Porsi Pasien (Rp {{ number_format($pembayaran->total_ditanggung_pasien, 0, ',', '.') }})</span>
+                            </button>
+                        </div>
+                    @endif
+                </div>
+            </section>
+
+            <!-- BOTTOM BUTTON: TUTUP & KUNCI TRANSAKSI -->
             <div>
-                <h3 class="text-sm font-bold text-slate-900">D. Penutupan Transaksi Kasir</h3>
-                <p class="text-xs text-slate-500 mt-0.5">
-                    Kasir hanya dapat menutup transaksi jika seluruh klaim sudah mendapatkan status keputusan yang jelas (Kondisi Khusus 4).
-                </p>
-            </div>
-
-            @if(! $pembayaran->is_closed)
-                <button type="button" wire:click="tutupTransaksi"
-                    class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer">
-                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                    </svg>
-                    <span>Tutup Transaksi Pembayaran</span>
-                </button>
-            @else
-                <div class="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">
-                    <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                    <span>Transaksi Resmi Ditutup & Terkunci</span>
-                </div>
-            @endif
-        </div>
-    </div>
-
-    <!-- Modal Input Keputusan Klaim Asuransi -->
-    @if($selectedKlaimId)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-            <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 relative">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-                    <h3 class="text-base font-bold text-slate-900">Input Keputusan Klaim Asuransi</h3>
-                    <button type="button" wire:click="$set('selectedKlaimId', null)" class="text-slate-400 hover:text-slate-600 text-sm">✕</button>
-                </div>
-
-                <form wire:submit.prevent="prosesKeputusanKlaim" class="space-y-4 text-xs">
-                    <div>
-                        <label class="block font-semibold text-slate-800 mb-1">Status Keputusan Asuransi *</label>
-                        <select wire:model.live="statusKeputusan" required
-                            class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500">
-                            <option value="disetujui">Disetujui Penuh (100% Diajukan)</option>
-                            <option value="sebagian">Disetujui Sebagian Tindakan (Kondisi Khusus 4)</option>
-                            <option value="ditolak">Ditolak Sepenuhnya (Rp 0)</option>
-                        </select>
+                @if($pembayaran->is_closed)
+                    <div class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F1F5F9] border border-[#E2E8F0] text-[#475569] font-semibold text-sm">
+                        <span class="material-symbols-outlined text-[18px]">lock</span>
+                        <span>Transaksi Ditutup &amp; Terkunci</span>
                     </div>
-
-                    @if($statusKeputusan === 'sebagian')
-                        <div>
-                            <label class="block font-semibold text-slate-800 mb-1">Nominal yang Disetujui Asuransi (Rp) *</label>
-                            <input type="number" wire:model="nominalDisetujui" min="1" step="1" required
-                                class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white font-mono font-bold">
-                            <p class="text-[10px] text-slate-500 mt-1">
-                                Selisih biaya yang ditolak akan otomatis dipindahkan menjadi tanggungan pasien (Kondisi Khusus 4).
-                            </p>
-                        </div>
+                @else
+                    <button
+                        type="button"
+                        wire:click="tutupTransaksi"
+                        @if($klaimPendingCount > 0) disabled @endif
+                        class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:bg-[#CBD5E1] disabled:cursor-not-allowed text-white font-semibold text-sm transition-colors shadow-sm cursor-pointer"
+                    >
+                        <span class="material-symbols-outlined text-[18px]">lock</span>
+                        <span>Tutup &amp; Kunci Transaksi</span>
+                    </button>
+                    @if($klaimPendingCount > 0)
+                        <p class="text-xs text-[#B45309] mt-2 text-center">
+                            Selesaikan keputusan {{ $klaimPendingCount }} klaim berstatus diajukan sebelum menutup transaksi.
+                        </p>
                     @endif
-
-                    <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                        <button type="button" wire:click="$set('selectedKlaimId', null)"
-                            class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl">
-                            Batal
-                        </button>
-                        <button type="submit"
-                            class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-xs cursor-pointer">
-                            Simpan Keputusan Klaim
-                        </button>
-                    </div>
-                </form>
+                @endif
             </div>
-        </div>
-    @endif
-
+        </aside>
+    </div>
 </div>
