@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Kasir;
 
-use App\Models\Klaim;
 use App\Models\Pembayaran;
 use App\Models\Pendaftaran;
 use Carbon\Carbon;
@@ -48,8 +47,10 @@ class Dashboard extends Component
             ->where('status', 'lunas')
             ->sum('total_biaya');
 
-        // Total Klaim Asuransi Diajukan Hari Ini
-        $totalKlaimDiajukan = Klaim::whereDate('created_at', $this->tanggal)->sum('jumlah_diajukan');
+        // Total Klaim / Ditanggung Asuransi Hari Ini (sinkron dengan rincian tagihan)
+        $totalKlaimDiajukan = Pembayaran::whereHas('pendaftaran', function ($q) {
+            $q->whereDate('tanggal_daftar', $this->tanggal);
+        })->sum('total_ditanggung_asuransi');
 
         // Tagihan Belum Lunas / Tertunda Hari Ini
         $totalTagihanTertunda = Pembayaran::whereHas('pendaftaran', function ($q) {

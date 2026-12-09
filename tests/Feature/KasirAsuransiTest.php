@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\Dokter\FormPemeriksaan;
+use App\Livewire\Kasir\Dashboard as KasirDashboard;
 use App\Livewire\Kasir\ProsesPembayaran as KasirProsesPembayaran;
 use App\Models\DetailResep;
 use App\Models\Dokter;
@@ -208,19 +209,37 @@ class KasirAsuransiTest extends TestCase
             'hasil_pemeriksaan' => 'Kondisi membaik',
         ]);
 
-        // Kasir mengajukan klaim primer ke BPJS dan sekunder ke Mandiri Inhealth
-        Livewire::actingAs($kasirUser)
+        // Kasir mengajukan klaim primer ke BPJS, putuskan klaim primer dulu, lalu ajukan sisa ke Mandiri Inhealth
+        $component = Livewire::actingAs($kasirUser)
             ->test(KasirProsesPembayaran::class, ['pendaftaran' => $pendaftaran])
             ->set('selectedAsuransiId', $bpjs->id)
             ->set('prioritasKlaim', '1')
             ->set('nominalKlaim', 50000)
             ->call('ajukanKlaimAsuransi')
+            ->assertHasNoErrors();
+
+        $pembayaran = Pembayaran::where('pendaftaran_id', $pendaftaran->id)->first();
+        $klaimBpjs = Klaim::where('pembayaran_id', $pembayaran->id)->first();
+
+        // Tidak boleh mengajukan klaim kedua selama klaim pertama masih berstatus 'diajukan'
+        $component->set('selectedAsuransiId', $mandiri->id)
+            ->set('prioritasKlaim', '2')
+            ->set('nominalKlaim', 25000)
+            ->call('ajukanKlaimAsuransi')
+            ->assertHasErrors(['nominalKlaim']);
+
+        // Putuskan klaim BPJS (disetujui Rp 50.000), lalu ajukan sisa Rp 25.000 ke Mandiri Inhealth
+        $component->call('bukaModalKeputusan', $klaimBpjs->id)
+            ->set('statusKeputusan', 'disetujui')
+            ->call('prosesKeputusanKlaim')
+            ->assertHasNoErrors()
+            ->assertSet('nominalKlaim', 25000.0)
             ->set('selectedAsuransiId', $mandiri->id)
             ->set('prioritasKlaim', '2')
             ->set('nominalKlaim', 25000)
-            ->call('ajukanKlaimAsuransi');
+            ->call('ajukanKlaimAsuransi')
+            ->assertHasNoErrors();
 
-        $pembayaran = Pembayaran::where('pendaftaran_id', $pendaftaran->id)->first();
         $this->assertEquals(2, $pembayaran->klaims()->count());
 
         $this->assertDatabaseHas('klaims', [
@@ -228,7 +247,8 @@ class KasirAsuransiTest extends TestCase
             'perusahaan_asuransi_id' => $bpjs->id,
             'prioritas' => '1',
             'jumlah_diajukan' => 50000.00,
-            'status' => 'diajukan',
+            'jumlah_disetujui' => 50000.00,
+            'status' => 'disetujui',
         ]);
 
         $this->assertDatabaseHas('klaims', [
@@ -463,5 +483,244 @@ class KasirAsuransiTest extends TestCase
         // 7. Kasir menutup transaksi
         $kasirLivewire->call('tutupTransaksi');
         $this->assertTrue($pembayaran->fresh()->is_closed);
+    }
+
+    /**
+     * Test 7: Validasi batas maksimal nominal klaim & sinkronisasi 4 komponen biaya
+     * setelah klaim disetujui sebagian/tahap 1 lalu tebus resep obat.
+     */
+    public function test_validasi_batas_maksimal_klaim_dan_sinkronisasi_komponen_setelah_tebus_resep(): void
+    {
+        $kasirUser = User::where('email', 'kasir@klinik.test')->first();
+        $dokter = Dokter::first();
+        $pasien = Pasien::where('no_rm', 'RM-2026-0001')->first();
+        $bpjs = PerusahaanAsuransi::where('kode_asuransi', 'BPJS-001')->first();
+        $mandiri = PerusahaanAsuransi::where('kode_asuransi', 'INH-002')->first();
+        $tindakan = KatalogTindakan::first(); // Tarif 50.000
+        $obat = Obat::where('stok', '>', 0)->first(); // Harga 10.000
+
+        $pendaftaran = Pendaftaran::create([
+            'pasien_id' => $pasien->id,
+            'dokter_id' => $dokter->id,
+            'tanggal_daftar' => Carbon::today()->toDateString(),
+            'nomor_antrean' => 1,
+            'status' => 'selesai',
+        ]);
+
+        $pemeriksaan = Pemeriksaan::create([
+            'pendaftaran_id' => $pendaftaran->id,
+            'dokter_id' => $dokter->id,
+            'waktu_pemeriksaan' => now(),
+            'keluhan' => 'Batuk',
+            'hasil_pemeriksaan' => 'ISPA',
+        ]);
+
+        TindakanPemeriksaan::create([
+            'pemeriksaan_id' => $pemeriksaan->id,
+            'tindakan_id' => $tindakan->id,
+            'jumlah' => 1,
+            'tarif_saat_itu' => $tindakan->tarif,
+        ]);
+
+        $resep = Resep::create([
+            'pemeriksaan_id' => $pemeriksaan->id,
+            'tanggal_resep' => Carbon::today()->toDateString(),
+            'status' => 'dibuat',
+        ]);
+
+        DetailResep::create([
+            'resep_id' => $resep->id,
+            'obat_id' => $obat->id,
+            'jumlah' => 10, // 10 * 10.000 = 100.000
+            'aturan_pakai' => '3x1 tablet',
+            'tersedia_saat_resep' => true,
+        ]);
+
+        // 1. Sebelum tebus resep: Pendaftaran (25k) + Pemeriksaan (50k) + Tindakan (50k) = 125.000
+        $component = Livewire::actingAs($kasirUser)
+            ->test(KasirProsesPembayaran::class, ['pendaftaran' => $pendaftaran])
+            ->assertSet('nominalKlaim', 125000.0);
+
+        $pembayaran = Pembayaran::where('pendaftaran_id', $pendaftaran->id)->first();
+
+        // Ajukan klaim pertama Rp 125.000 ke BPJS dan setujui penuh
+        $component->set('selectedAsuransiId', $bpjs->id)
+            ->set('prioritasKlaim', '1')
+            ->set('nominalKlaim', 125000)
+            ->call('ajukanKlaimAsuransi')
+            ->assertHasNoErrors();
+
+        $klaim1 = Klaim::where('pembayaran_id', $pembayaran->id)->first();
+
+        $component->call('bukaModalKeputusan', $klaim1->id)
+            ->set('statusKeputusan', 'disetujui')
+            ->call('prosesKeputusanKlaim')
+            ->assertHasNoErrors()
+            ->assertSet('nominalKlaim', 0.0);
+
+        // Pastikan distribusi berurutan pada 4 komponen (3 komponen pertama lunas ditanggung asuransi)
+        $this->assertDatabaseHas('komponen_biayas', [
+            'pembayaran_id' => $pembayaran->id,
+            'jenis' => 'pendaftaran',
+            'jumlah' => 25000.00,
+            'ditanggung_asuransi' => 25000.00,
+            'ditanggung_pasien' => 0.00,
+            'status_bayar' => 'lunas',
+        ]);
+        $this->assertDatabaseHas('komponen_biayas', [
+            'pembayaran_id' => $pembayaran->id,
+            'jenis' => 'pemeriksaan',
+            'jumlah' => 50000.00,
+            'ditanggung_asuransi' => 50000.00,
+            'ditanggung_pasien' => 0.00,
+            'status_bayar' => 'lunas',
+        ]);
+        $this->assertDatabaseHas('komponen_biayas', [
+            'pembayaran_id' => $pembayaran->id,
+            'jenis' => 'tindakan',
+            'jumlah' => 50000.00,
+            'ditanggung_asuransi' => 50000.00,
+            'ditanggung_pasien' => 0.00,
+            'status_bayar' => 'lunas',
+        ]);
+
+        // 2. Kasir menebus resep obat (Rp 100.000) -> Total tagihan menjadi Rp 225.000, sisa belum terklaim Rp 100.000
+        $component->call('tebusResep', $resep->id)
+            ->assertSet('nominalKlaim', 100000.0);
+
+        $pembayaranFresh = $pembayaran->fresh();
+        $this->assertEquals(225000.00, $pembayaranFresh->total_biaya);
+        $this->assertEquals(125000.00, $pembayaranFresh->total_ditanggung_asuransi);
+        $this->assertEquals(100000.00, $pembayaranFresh->total_ditanggung_pasien);
+        $this->assertEquals('belum_lunas', $pembayaranFresh->status);
+
+        $this->assertDatabaseHas('komponen_biayas', [
+            'pembayaran_id' => $pembayaran->id,
+            'jenis' => 'obat',
+            'jumlah' => 100000.00,
+            'ditanggung_asuransi' => 0.00,
+            'ditanggung_pasien' => 100000.00,
+            'status_bayar' => 'belum_lunas',
+        ]);
+
+        // 3. Tolak pengajuan klaim <= 0 atau melebihi sisa tagihan Rp 100.000 (misal Rp 225.000)
+        $component->set('selectedAsuransiId', $mandiri->id)
+            ->set('prioritasKlaim', '2')
+            ->set('nominalKlaim', 0)
+            ->call('ajukanKlaimAsuransi')
+            ->assertHasErrors(['nominalKlaim']);
+
+        $component->set('nominalKlaim', 225000)
+            ->call('ajukanKlaimAsuransi')
+            ->assertHasErrors(['nominalKlaim']);
+
+        $this->assertEquals(1, $pembayaran->klaims()->count());
+
+        // 4. Ajukan klaim kedua sebesar maksimal sisa tagihan (Rp 100.000) -> berhasil
+        $component->set('nominalKlaim', 100000)
+            ->call('ajukanKlaimAsuransi')
+            ->assertHasNoErrors();
+
+        $klaim2 = Klaim::where('pembayaran_id', $pembayaran->id)
+            ->where('id', '!=', $klaim1->id)
+            ->first();
+        $this->assertNotNull($klaim2);
+
+        // Validasi keputusan klaim sebagian tidak boleh melebihi nominal diajukan / sisa tagihan
+        $component->call('bukaModalKeputusan', $klaim2->id)
+            ->set('statusKeputusan', 'sebagian')
+            ->set('nominalDisetujui', 150000)
+            ->call('prosesKeputusanKlaim')
+            ->assertHasErrors(['nominalDisetujui']);
+
+        // Setujui penuh klaim kedua (Rp 100.000)
+        $component->set('statusKeputusan', 'disetujui')
+            ->call('prosesKeputusanKlaim')
+            ->assertHasNoErrors()
+            ->assertSet('nominalKlaim', 0.0);
+
+        $pembayaranAkhir = $pembayaran->fresh();
+        $this->assertEquals(225000.00, $pembayaranAkhir->total_biaya);
+        $this->assertEquals(225000.00, $pembayaranAkhir->total_ditanggung_asuransi);
+        $this->assertEquals(0.00, $pembayaranAkhir->total_ditanggung_pasien);
+        $this->assertEquals('lunas', $pembayaranAkhir->status);
+
+        $this->assertDatabaseHas('komponen_biayas', [
+            'pembayaran_id' => $pembayaran->id,
+            'jenis' => 'obat',
+            'jumlah' => 100000.00,
+            'ditanggung_asuransi' => 100000.00,
+            'ditanggung_pasien' => 0.00,
+            'status_bayar' => 'lunas',
+        ]);
+    }
+
+    /**
+     * Test 8: Sinkronisasi KPI Klaim Asuransi di Dashboard Kasir dengan total_ditanggung_asuransi.
+     */
+    public function test_kpi_klaim_dashboard_kasir_sinkron_dengan_total_ditanggung_asuransi(): void
+    {
+        $kasirUser = User::where('email', 'kasir@klinik.test')->first();
+        $dokter = Dokter::first();
+        $pasien = Pasien::where('no_rm', 'RM-2026-0001')->first();
+        $bpjs = PerusahaanAsuransi::where('kode_asuransi', 'BPJS-001')->first();
+        $mandiri = PerusahaanAsuransi::where('kode_asuransi', 'INH-002')->first();
+        $tanggal = Carbon::today()->toDateString();
+
+        $pendaftaran = Pendaftaran::create([
+            'pasien_id' => $pasien->id,
+            'dokter_id' => $dokter->id,
+            'tanggal_daftar' => $tanggal,
+            'nomor_antrean' => 1,
+            'status' => 'selesai',
+        ]);
+
+        Pemeriksaan::create([
+            'pendaftaran_id' => $pendaftaran->id,
+            'dokter_id' => $dokter->id,
+            'waktu_pemeriksaan' => now(),
+            'keluhan' => 'Kontrol rutin',
+            'hasil_pemeriksaan' => 'Stabil',
+        ]);
+
+        // Tagihan awal = Rp 75.000 (Pendaftaran 25.000 + Pemeriksaan 50.000)
+        $component = Livewire::actingAs($kasirUser)
+            ->test(KasirProsesPembayaran::class, ['pendaftaran' => $pendaftaran]);
+
+        $pembayaran = Pembayaran::where('pendaftaran_id', $pendaftaran->id)->first();
+
+        // Klaim 1 diajukan Rp 75.000 lalu ditolak (tidak boleh menambah KPI ditanggung asuransi)
+        $component->set('selectedAsuransiId', $bpjs->id)
+            ->set('prioritasKlaim', '1')
+            ->set('nominalKlaim', 75000)
+            ->call('ajukanKlaimAsuransi');
+
+        $klaimDitolak = Klaim::where('pembayaran_id', $pembayaran->id)->first();
+
+        $component->call('bukaModalKeputusan', $klaimDitolak->id)
+            ->set('statusKeputusan', 'ditolak')
+            ->call('prosesKeputusanKlaim');
+
+        // Klaim 2 diajukan Rp 75.000 ke Mandiri dan disetujui penuh -> status lunas
+        $component->set('selectedAsuransiId', $mandiri->id)
+            ->set('prioritasKlaim', '2')
+            ->set('nominalKlaim', 75000)
+            ->call('ajukanKlaimAsuransi');
+
+        $klaimDisetujui = Klaim::where('pembayaran_id', $pembayaran->id)
+            ->where('id', '!=', $klaimDitolak->id)
+            ->first();
+
+        $component->call('bukaModalKeputusan', $klaimDisetujui->id)
+            ->set('statusKeputusan', 'disetujui')
+            ->call('prosesKeputusanKlaim');
+
+        // Dashboard Kasir harus menampilkan Rp 75.000 (identik dengan total_ditanggung_asuransi & <= Pendapatan Lunas)
+        Livewire::actingAs($kasirUser)
+            ->test(KasirDashboard::class)
+            ->set('tanggal', $tanggal)
+            ->assertViewHas('totalPendapatanLunas', 75000.0)
+            ->assertViewHas('totalKlaimDiajukan', 75000.0)
+            ->assertViewHas('totalTagihanTertunda', 0.0);
     }
 }

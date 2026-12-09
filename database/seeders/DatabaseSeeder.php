@@ -51,7 +51,9 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // 2. Data Dokter & Jadwal Praktek (terhubung ke akun dokter1 dan dokter2)
-        // Diberikan jadwal praktek pada hari yang sama (Senin) untuk pengujian skenario dokter pengganti
+        // Diberikan jadwal praktek lengkap Senin-Sabtu untuk kedua dokter agar dropdown dokter pengganti selalu terisi
+        $hariKerja = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
         $dokter1 = Dokter::create([
             'user_id' => $dokterUser1->id,
             'kode_dokter' => 'DOK001',
@@ -60,19 +62,14 @@ class DatabaseSeeder extends Seeder
             'no_telepon' => '081234567801',
         ]);
 
-        JadwalPraktek::create([
-            'dokter_id' => $dokter1->id,
-            'hari' => 'Senin',
-            'jam_mulai' => '08:00:00',
-            'jam_selesai' => '12:00:00',
-        ]);
-
-        JadwalPraktek::create([
-            'dokter_id' => $dokter1->id,
-            'hari' => 'Rabu',
-            'jam_mulai' => '08:00:00',
-            'jam_selesai' => '12:00:00',
-        ]);
+        foreach ($hariKerja as $hari) {
+            JadwalPraktek::create([
+                'dokter_id' => $dokter1->id,
+                'hari' => $hari,
+                'jam_mulai' => '08:00:00',
+                'jam_selesai' => '12:00:00',
+            ]);
+        }
 
         $dokter2 = Dokter::create([
             'user_id' => $dokterUser2->id,
@@ -82,19 +79,14 @@ class DatabaseSeeder extends Seeder
             'no_telepon' => '081234567802',
         ]);
 
-        JadwalPraktek::create([
-            'dokter_id' => $dokter2->id,
-            'hari' => 'Senin',
-            'jam_mulai' => '13:00:00',
-            'jam_selesai' => '17:00:00',
-        ]);
-
-        JadwalPraktek::create([
-            'dokter_id' => $dokter2->id,
-            'hari' => 'Kamis',
-            'jam_mulai' => '13:00:00',
-            'jam_selesai' => '17:00:00',
-        ]);
+        foreach ($hariKerja as $hari) {
+            JadwalPraktek::create([
+                'dokter_id' => $dokter2->id,
+                'hari' => $hari,
+                'jam_mulai' => '13:00:00',
+                'jam_selesai' => '17:00:00',
+            ]);
+        }
 
         // 3. Perusahaan Asuransi (2 perusahaan)
         $asuransiBpjs = PerusahaanAsuransi::create([

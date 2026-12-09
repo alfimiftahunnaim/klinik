@@ -9,6 +9,7 @@ use App\Models\Pembayaran;
 use App\Models\Pendaftaran;
 use App\Models\Resep;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -59,8 +60,17 @@ class ProsesPembayaran extends Component
         if ($asuransiPrimer) {
             $this->selectedAsuransiId = $asuransiPrimer->perusahaan_asuransi_id;
             $this->prioritasKlaim = '1';
-            $this->nominalKlaim = $this->pembayaran->total_biaya;
         }
+        $this->nominalKlaim = $this->hitungSisaBelumTerklaim();
+    }
+
+    public function hitungSisaBelumTerklaim(): float
+    {
+        if (! $this->pembayaran) {
+            return 0.0;
+        }
+
+        return max(0.0, (float) $this->pembayaran->total_biaya - (float) $this->pembayaran->total_ditanggung_asuransi);
     }
 
     /**
@@ -68,6 +78,19 @@ class ProsesPembayaran extends Component
      */
     public function sinkronkanBilling(): void
     {
+        $this->hitungUlangTagihan();
+    }
+
+    /**
+     * Hitung ulang 4 komponen biaya, distribusi klaim asuransi berurutan, dan ringkasan pembayaran.
+     */
+    public function hitungUlangTagihan(): void
+    {
+        $this->pendaftaran->load([
+            'pemeriksaan.tindakanPemeriksaans.katalogTindakan',
+            'pemeriksaan.reseps.detailReseps.obat',
+        ]);
+
         $pemeriksaan = $this->pendaftaran->pemeriksaan;
 
         // 1. Biaya Pendaftaran
@@ -96,7 +119,7 @@ class ProsesPembayaran extends Component
             }
         }
 
-        $totalBiaya = $biayaDaftar + $biayaPeriksa + $biayaTindakan + $biayaObat;
+        $totalBiaya = (float) ($biayaDaftar + $biayaPeriksa + $biayaTindakan + $biayaObat);
 
         DB::transaction(function () use ($totalBiaya, $biayaDaftar, $biayaPeriksa, $biayaTindakan, $biayaObat) {
             // Find or create record Pembayaran
@@ -111,18 +134,22 @@ class ProsesPembayaran extends Component
                 ]
             );
 
-            // Update total biaya jika sudah ada perubahan
-            $pembayaran->update([
-                'total_biaya' => $totalBiaya,
-            ]);
+            // Hitung total klaim yang disetujui / disetujui sebagian (maksimal sebesar total biaya)
+            $totalAsuransi = min(
+                $totalBiaya,
+                (float) $pembayaran->klaims()->whereIn('status', ['disetujui', 'sebagian'])->sum('jumlah_disetujui')
+            );
 
-            // Sinkronkan 4 Komponen Biaya
+            // Distribusikan total_ditanggung_asuransi secara berurutan: Pendaftaran -> Pemeriksaan -> Tindakan -> Obat
             $komponens = [
-                'pendaftaran' => $biayaDaftar,
-                'pemeriksaan' => $biayaPeriksa,
-                'tindakan' => $biayaTindakan,
-                'obat' => $biayaObat,
+                'pendaftaran' => (float) $biayaDaftar,
+                'pemeriksaan' => (float) $biayaPeriksa,
+                'tindakan' => (float) $biayaTindakan,
+                'obat' => (float) $biayaObat,
             ];
+
+            $sisaAsuransi = $totalAsuransi;
+            $totalDitanggungPasienBelumLunas = 0.0;
 
             foreach ($komponens as $jenis => $nominal) {
                 $komponen = KomponenBiaya::firstOrNew([
@@ -130,28 +157,51 @@ class ProsesPembayaran extends Component
                     'jenis' => $jenis,
                 ]);
 
-                $komponen->jumlah = $nominal;
+                $prevDitanggungPasien = $komponen->exists ? (float) $komponen->ditanggung_pasien : 0.0;
+                $prevStatusBayar = $komponen->exists ? $komponen->status_bayar : 'belum_lunas';
+                $sudahDilunasiPasien = $komponen->exists && $prevStatusBayar === 'lunas' && $prevDitanggungPasien > 0;
 
-                if (! $komponen->exists) {
-                    $komponen->ditanggung_asuransi = 0;
-                    $komponen->ditanggung_pasien = $nominal;
-                    $komponen->status_bayar = 'belum_lunas';
+                $ditanggungAsuransi = min($nominal, $sisaAsuransi);
+                $sisaAsuransi = max(0.0, $sisaAsuransi - $ditanggungAsuransi);
+                $ditanggungPasien = max(0.0, $nominal - $ditanggungAsuransi);
+
+                if ($ditanggungPasien == 0.0) {
+                    $statusBayarKomponen = 'lunas';
+                } elseif ($sudahDilunasiPasien && $ditanggungPasien <= $prevDitanggungPasien) {
+                    $statusBayarKomponen = 'lunas';
+                } else {
+                    $statusBayarKomponen = 'belum_lunas';
                 }
 
+                $komponen->jumlah = $nominal;
+                $komponen->ditanggung_asuransi = $ditanggungAsuransi;
+                $komponen->ditanggung_pasien = $ditanggungPasien;
+                $komponen->status_bayar = $statusBayarKomponen;
                 $komponen->save();
+
+                if ($statusBayarKomponen === 'belum_lunas') {
+                    $totalDitanggungPasienBelumLunas += $ditanggungPasien;
+                }
             }
 
-            // Recalculate tanggungan
-            $totalAsuransi = $pembayaran->klaims()->whereIn('status', ['disetujui', 'sebagian'])->sum('jumlah_disetujui');
+            $statusPembayaran = $totalDitanggungPasienBelumLunas <= 0.0 ? 'lunas' : 'belum_lunas';
+            $tanggalBayar = $statusPembayaran === 'lunas'
+                ? ($pembayaran->tanggal_bayar ?? now())
+                : null;
+
             $pembayaran->update([
+                'total_biaya' => $totalBiaya,
                 'total_ditanggung_asuransi' => $totalAsuransi,
-                'total_ditanggung_pasien' => max(0, $totalBiaya - $totalAsuransi),
+                'total_ditanggung_pasien' => $totalDitanggungPasienBelumLunas,
+                'status' => $statusPembayaran,
+                'tanggal_bayar' => $tanggalBayar,
             ]);
 
             $this->pembayaran = $pembayaran;
         });
 
         $this->pembayaran->load(['komponenBiayas', 'klaims.perusahaanAsuransi', 'revisiTagihans']);
+        $this->nominalKlaim = $this->hitungSisaBelumTerklaim();
     }
 
     /**
@@ -247,21 +297,34 @@ class ProsesPembayaran extends Component
             return;
         }
 
+        $adaKlaimDiajukan = $this->pembayaran->klaims()->where('status', 'diajukan')->exists();
+        if ($adaKlaimDiajukan) {
+            throw ValidationException::withMessages([
+                'nominalKlaim' => 'Masih ada klaim berstatus diajukan. Putuskan klaim sebelumnya terlebih dahulu sebelum mengajukan klaim baru.',
+            ]);
+        }
+
+        $this->pembayaran->refresh();
+        $sisaBelumTerklaim = $this->hitungSisaBelumTerklaim();
+
         $this->validate([
             'selectedAsuransiId' => ['required', 'exists:perusahaan_asuransis,id'],
             'prioritasKlaim' => ['required', 'in:1,2'],
-            'nominalKlaim' => ['required', 'numeric', 'min:1'],
+            'nominalKlaim' => ['required', 'numeric', 'min:1', 'max:'.$sisaBelumTerklaim],
         ], [
             'selectedAsuransiId.required' => 'Pilih perusahaan asuransi.',
             'nominalKlaim.min' => 'Nominal klaim minimal Rp 1.',
+            'nominalKlaim.max' => 'Nominal klaim melebihi sisa tagihan yang belum ditanggung asuransi (maksimal Rp '.number_format($sisaBelumTerklaim, 0, ',', '.').').',
         ]);
 
-        DB::transaction(function () {
+        $nominalDiajukan = (float) $this->nominalKlaim;
+
+        DB::transaction(function () use ($nominalDiajukan) {
             Klaim::create([
                 'pembayaran_id' => $this->pembayaran->id,
                 'perusahaan_asuransi_id' => $this->selectedAsuransiId,
                 'prioritas' => $this->prioritasKlaim,
-                'jumlah_diajukan' => $this->nominalKlaim,
+                'jumlah_diajukan' => $nominalDiajukan,
                 'jumlah_disetujui' => 0,
                 'status' => 'diajukan',
             ]);
@@ -269,7 +332,7 @@ class ProsesPembayaran extends Component
 
         $this->sinkronkanBilling();
 
-        session()->flash('success', 'Klaim sebesar Rp '.number_format($this->nominalKlaim, 0, ',', '.').' berhasil diajukan ke perusahaan asuransi.');
+        session()->flash('success', 'Klaim sebesar Rp '.number_format($nominalDiajukan, 0, ',', '.').' berhasil diajukan ke perusahaan asuransi.');
     }
 
     /**
@@ -278,6 +341,7 @@ class ProsesPembayaran extends Component
     public function bukaModalKeputusan(int $klaimId): void
     {
         $klaim = Klaim::findOrFail($klaimId);
+        $this->resetValidation();
         $this->selectedKlaimId = $klaim->id;
         $this->statusKeputusan = 'disetujui';
         $this->nominalDisetujui = (float) $klaim->jumlah_diajukan;
@@ -297,49 +361,39 @@ class ProsesPembayaran extends Component
             'nominalDisetujui' => ['required', 'numeric', 'min:0'],
         ]);
 
-        $klaim = Klaim::findOrFail($this->selectedKlaimId);
+        $klaim = Klaim::where('pembayaran_id', $this->pembayaran->id)->findOrFail($this->selectedKlaimId);
 
-        DB::transaction(function () use ($klaim) {
-            $disetujui = $this->nominalDisetujui;
+        $asuransiLain = (float) Klaim::where('pembayaran_id', $this->pembayaran->id)
+            ->where('id', '!=', $klaim->id)
+            ->whereIn('status', ['disetujui', 'sebagian'])
+            ->sum('jumlah_disetujui');
 
-            if ($this->statusKeputusan === 'disetujui') {
-                $disetujui = (float) $klaim->jumlah_diajukan;
-            } elseif ($this->statusKeputusan === 'ditolak') {
-                $disetujui = 0;
+        $sisaBelumTerklaim = max(0.0, (float) $this->pembayaran->total_biaya - $asuransiLain);
+        $batasMaksDisetujui = min((float) $klaim->jumlah_diajukan, $sisaBelumTerklaim);
+
+        if ($this->statusKeputusan === 'disetujui') {
+            $disetujui = (float) $klaim->jumlah_diajukan;
+            if ($disetujui > $sisaBelumTerklaim) {
+                throw ValidationException::withMessages([
+                    'nominalDisetujui' => 'Nominal yang disetujui melebihi sisa tagihan yang belum ditanggung asuransi (maksimal Rp '.number_format($sisaBelumTerklaim, 0, ',', '.').').',
+                ]);
             }
+        } elseif ($this->statusKeputusan === 'ditolak') {
+            $disetujui = 0.0;
+        } else {
+            $this->validate([
+                'nominalDisetujui' => ['required', 'numeric', 'min:0', 'max:'.$batasMaksDisetujui],
+            ], [
+                'nominalDisetujui.max' => 'Nominal disetujui tidak boleh melebihi nominal diajukan maupun sisa tagihan (maksimal Rp '.number_format($batasMaksDisetujui, 0, ',', '.').').',
+            ]);
+            $disetujui = (float) $this->nominalDisetujui;
+        }
 
-            // Update klaim
+        DB::transaction(function () use ($klaim, $disetujui) {
             $klaim->update([
                 'status' => $this->statusKeputusan,
                 'jumlah_disetujui' => $disetujui,
             ]);
-
-            // Kondisi Khusus 4: Selisih klaim yang ditolak berpindah menjadi beban tanggungan pasien!
-            // Status pembayaran pasien berubah menjadi 'belum_lunas'
-            $totalDisetujui = Klaim::where('pembayaran_id', $this->pembayaran->id)
-                ->whereIn('status', ['disetujui', 'sebagian'])
-                ->sum('jumlah_disetujui');
-
-            $sisaPasien = max(0, $this->pembayaran->total_biaya - $totalDisetujui);
-
-            $statusBayar = ($sisaPasien == 0) ? 'lunas' : 'belum_lunas';
-            $tglBayar = ($sisaPasien == 0) ? now() : null;
-
-            $this->pembayaran->update([
-                'total_ditanggung_asuransi' => $totalDisetujui,
-                'total_ditanggung_pasien' => $sisaPasien,
-                'status' => $statusBayar,
-                'tanggal_bayar' => $tglBayar,
-            ]);
-
-            // Sesuaikan status bayar komponen
-            foreach ($this->pembayaran->komponenBiayas as $k) {
-                if ($sisaPasien == 0) {
-                    $k->update(['status_bayar' => 'lunas']);
-                } else {
-                    $k->update(['status_bayar' => 'belum_lunas']);
-                }
-            }
         });
 
         $this->sinkronkanBilling();
@@ -404,10 +458,12 @@ class ProsesPembayaran extends Component
     {
         $resep = $this->pendaftaran->pemeriksaan?->reseps?->first();
         $asuransiPasiens = $this->pendaftaran->pasien->asuransiPasiens;
+        $sisaBelumTerklaim = $this->hitungSisaBelumTerklaim();
 
         return view('livewire.kasir.proses-pembayaran', [
             'resep' => $resep,
             'asuransiPasiens' => $asuransiPasiens,
+            'sisaBelumTerklaim' => $sisaBelumTerklaim,
         ]);
     }
 }

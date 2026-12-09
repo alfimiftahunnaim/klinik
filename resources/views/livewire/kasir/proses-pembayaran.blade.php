@@ -36,6 +36,35 @@
         </div>
     </div>
 
+    <!-- FLASH ALERTS (Livewire Reactive) -->
+    @if (session('success'))
+        <div class="p-4 rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] text-xs text-[#166534] flex items-center gap-2.5 shadow-xs">
+            <span class="material-symbols-outlined text-[18px] text-[#16A34A] shrink-0">check_circle</span>
+            <div>{{ session('success') }}</div>
+        </div>
+    @endif
+
+    @if (session('info'))
+        <div class="p-4 rounded-xl bg-[#F0FDFA] border border-[#99F6E4] text-xs text-[#0F766E] flex items-center gap-2.5 shadow-xs">
+            <span class="material-symbols-outlined text-[18px] text-[#0F766E] shrink-0">info</span>
+            <div>{{ session('info') }}</div>
+        </div>
+    @endif
+
+    @if (session('warning'))
+        <div class="p-4 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] flex items-center gap-2.5 shadow-xs">
+            <span class="material-symbols-outlined text-[18px] text-[#D97706] shrink-0">warning</span>
+            <div>{{ session('warning') }}</div>
+        </div>
+    @endif
+
+    @if (session('error'))
+        <div class="p-4 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-xs text-[#BE123C] flex items-center gap-2.5 shadow-xs">
+            <span class="material-symbols-outlined text-[18px] text-[#E11D48] shrink-0">error</span>
+            <div>{{ session('error') }}</div>
+        </div>
+    @endif
+
     <!-- 2-COLUMN SPLIT LAYOUT (62% Left Breakdown, 38% Right Settlement Panel) -->
     <div class="grid grid-cols-1 lg:grid-cols-[62%_minmax(0,1fr)] gap-6 items-start">
 
@@ -319,10 +348,14 @@
                                         type="number"
                                         wire:model="nominalKlaim"
                                         min="1"
+                                        max="{{ $sisaBelumTerklaim }}"
                                         step="1"
                                         required
                                         class="w-full px-3 py-2 rounded-lg bg-white border border-[#E2E8F0] text-[#0F172A] text-xs tabular-nums focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E] focus:outline-none"
                                     >
+                                    <span class="text-[11px] text-[#64748B] mt-1 block tabular-nums">
+                                        Maksimal sisa tagihan: Rp {{ number_format($sisaBelumTerklaim, 0, ',', '.') }}
+                                    </span>
                                     @error('nominalKlaim')
                                         <span class="text-xs text-[#BE123C] mt-1 block">{{ $message }}</span>
                                     @enderror
@@ -331,12 +364,21 @@
 
                             <button
                                 type="submit"
-                                @if($pembayaran->is_closed) disabled @endif
+                                @if($pembayaran->is_closed || $klaimPendingCount > 0 || $sisaBelumTerklaim <= 0) disabled @endif
                                 class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F766E] hover:bg-[#115E59] disabled:bg-[#CBD5E1] disabled:cursor-not-allowed text-white font-semibold text-xs transition-colors shadow-xs cursor-pointer"
                             >
                                 <span class="material-symbols-outlined text-[18px]">health_and_safety</span>
                                 <span>Ajukan Klaim Asuransi</span>
                             </button>
+                            @if($klaimPendingCount > 0)
+                                <p class="text-[11px] text-[#B45309]">
+                                    Putuskan klaim yang berstatus diajukan terlebih dahulu sebelum mengajukan klaim baru.
+                                </p>
+                            @elseif($sisaBelumTerklaim <= 0)
+                                <p class="text-[11px] text-[#047857]">
+                                    Seluruh tagihan sudah ditanggung asuransi.
+                                </p>
+                            @endif
                         </form>
                     @else
                         <div class="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#64748B]">
@@ -405,11 +447,11 @@
                                                             required
                                                             class="w-full px-2.5 py-2 rounded-lg bg-white border border-[#E2E8F0] text-[#0F172A] text-xs tabular-nums focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E] focus:outline-none"
                                                         >
-                                                        @error('nominalDisetujui')
-                                                            <span class="text-xs text-[#BE123C] mt-1 block">{{ $message }}</span>
-                                                        @enderror
                                                     </label>
                                                 @endif
+                                                @error('nominalDisetujui')
+                                                    <span class="text-xs text-[#BE123C] mt-1 block">{{ $message }}</span>
+                                                @enderror
 
                                                 <div class="flex items-center justify-end gap-2">
                                                     <button

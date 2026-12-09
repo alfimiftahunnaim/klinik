@@ -6,6 +6,7 @@ use App\Livewire\Admin\Dashboard as AdminDashboard;
 use App\Livewire\Admin\KehadiranDokter as AdminKehadiranDokter;
 use App\Livewire\Admin\PendaftaranPasien as AdminPendaftaranPasien;
 use App\Models\Dokter;
+use App\Models\JadwalPraktek;
 use App\Models\KehadiranDokter;
 use App\Models\Pasien;
 use App\Models\PemindahanDokter;
@@ -15,6 +16,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -257,5 +259,140 @@ class AdminLoketTest extends TestCase
         ]);
 
         $this->assertEquals(2, PemindahanDokter::count());
+    }
+
+    /**
+     * Test 5: Tambah Dokter & Jadwal Praktik baru di KehadiranDokter beserta pembuatan akun login otomatis.
+     */
+    public function test_admin_dapat_menambah_dokter_dan_jadwal_praktik_baru(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $tanggalSenin = Carbon::now()->next(Carbon::MONDAY)->toDateString();
+
+        Livewire::actingAs($admin)
+            ->test(AdminKehadiranDokter::class)
+            ->set('tanggal', $tanggalSenin)
+            ->call('bukaModalTambahDokter')
+            ->assertSet('showModalDokter', true)
+            ->set('namaDokter', 'dr. Andi Wijaya, Sp.THT')
+            ->set('spesialis', 'Spesialis THT')
+            ->set('emailDokter', 'dokter3@klinik.test')
+            ->set('kodeDokter', '')
+            ->set('hariPraktik', ['Senin', 'Rabu', 'Jumat'])
+            ->set('jamMulai', '09:00')
+            ->set('jamSelesai', '13:00')
+            ->call('simpanDokter')
+            ->assertHasNoErrors()
+            ->assertSet('showModalDokter', false)
+            ->assertSee('dr. Andi Wijaya, Sp.THT');
+
+        $userBaru = User::where('email', 'dokter3@klinik.test')->first();
+        $this->assertNotNull($userBaru);
+        $this->assertEquals('dokter', $userBaru->role);
+        $this->assertEquals('dr. Andi Wijaya, Sp.THT', $userBaru->name);
+        $this->assertTrue(Hash::check('password', $userBaru->password));
+
+        $dokterBaru = Dokter::where('user_id', $userBaru->id)->first();
+        $this->assertNotNull($dokterBaru);
+        $this->assertEquals('DOK003', $dokterBaru->kode_dokter);
+        $this->assertEquals('Spesialis THT', $dokterBaru->spesialis);
+
+        $this->assertEquals(3, JadwalPraktek::where('dokter_id', $dokterBaru->id)->count());
+        $this->assertDatabaseHas('jadwal_prakteks', [
+            'dokter_id' => $dokterBaru->id,
+            'hari' => 'Senin',
+            'jam_mulai' => '09:00:00',
+            'jam_selesai' => '13:00:00',
+        ]);
+
+        // Pastikan akun dokter baru langsung dapat digunakan untuk login
+        $this->post('/logout');
+        $loginResponse = $this->post('/login', [
+            'email' => 'dokter3@klinik.test',
+            'password' => 'password',
+        ]);
+        $loginResponse->assertRedirect(route('dokter.dashboard'));
+    }
+
+    /**
+     * Test 6: Edit dokter & jadwal praktik serta proteksi hapus saat memiliki antrean aktif.
+     */
+    public function test_admin_dapat_edit_dan_hapus_dokter_dengan_proteksi_antrean_aktif(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $pasien = Pasien::first();
+
+        $userDokter = User::create([
+            'name' => 'dr. Rina Kusuma, Sp.M',
+            'email' => 'rina@klinik.test',
+            'password' => Hash::make('password'),
+            'role' => 'dokter',
+        ]);
+
+        $dokter = Dokter::create([
+            'user_id' => $userDokter->id,
+            'kode_dokter' => 'DOK009',
+            'nama' => 'dr. Rina Kusuma, Sp.M',
+            'spesialis' => 'Spesialis Mata',
+            'no_telepon' => '081233344455',
+        ]);
+
+        JadwalPraktek::create([
+            'dokter_id' => $dokter->id,
+            'hari' => 'Senin',
+            'jam_mulai' => '08:00:00',
+            'jam_selesai' => '12:00:00',
+        ]);
+
+        // 1. Edit profil dan jadwal dokter
+        Livewire::actingAs($admin)
+            ->test(AdminKehadiranDokter::class)
+            ->call('bukaModalEditDokter', $dokter->id)
+            ->assertSet('showModalDokter', true)
+            ->set('namaDokter', 'dr. Rina Kusuma, Sp.M(K)')
+            ->set('hariPraktik', ['Selasa', 'Kamis'])
+            ->set('jamMulai', '10:00')
+            ->set('jamSelesai', '14:00')
+            ->call('simpanDokter')
+            ->assertHasNoErrors()
+            ->assertSet('showModalDokter', false);
+
+        $this->assertDatabaseHas('dokters', [
+            'id' => $dokter->id,
+            'nama' => 'dr. Rina Kusuma, Sp.M(K)',
+        ]);
+        $this->assertDatabaseHas('users', [
+            'id' => $userDokter->id,
+            'name' => 'dr. Rina Kusuma, Sp.M(K)',
+        ]);
+        $this->assertEquals(['Kamis', 'Selasa'], JadwalPraktek::where('dokter_id', $dokter->id)->orderBy('hari')->pluck('hari')->all());
+
+        // 2. Cegah penghapusan jika dokter masih memiliki antrean aktif
+        $pendaftaranAktif = Pendaftaran::create([
+            'pasien_id' => $pasien->id,
+            'dokter_id' => $dokter->id,
+            'tanggal_daftar' => Carbon::today()->toDateString(),
+            'nomor_antrean' => 1,
+            'status' => 'terdaftar',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(AdminKehadiranDokter::class)
+            ->call('hapusDokter', $dokter->id)
+            ->assertSee('tidak dapat dihapus');
+
+        $this->assertDatabaseHas('dokters', ['id' => $dokter->id]);
+        $this->assertDatabaseHas('users', ['id' => $userDokter->id]);
+
+        // 3. Jika antrean dibatalkan/dihapus dan tidak ada riwayat pemeriksaan, dokter dapat dihapus bersih
+        $pendaftaranAktif->delete();
+
+        Livewire::actingAs($admin)
+            ->test(AdminKehadiranDokter::class)
+            ->call('hapusDokter', $dokter->id);
+
+        $this->assertDatabaseMissing('dokters', ['id' => $dokter->id]);
+        $this->assertDatabaseMissing('users', ['id' => $userDokter->id]);
+        $this->assertDatabaseMissing('jadwal_prakteks', ['dokter_id' => $dokter->id]);
     }
 }
