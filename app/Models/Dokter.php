@@ -19,7 +19,19 @@ class Dokter extends Model
         'nama',
         'spesialis',
         'no_telepon',
+        'persentase_fee_dokter',
     ];
+
+    protected $attributes = [
+        'persentase_fee_dokter' => 60.00,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'persentase_fee_dokter' => 'decimal:2',
+        ];
+    }
 
     public function user(): BelongsTo
     {

@@ -7,6 +7,7 @@ use App\Models\Dokter;
 use App\Models\Pasien;
 use App\Models\Pendaftaran;
 use App\Models\PerusahaanAsuransi;
+use App\Services\AuditLogger;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
@@ -131,6 +132,8 @@ class PendaftaranPasien extends Component
         ]);
 
         DB::transaction(function () {
+            $isPasienBaru = false;
+
             // 1. Tentukan Pasien (Lama / Baru)
             if ($this->isPasienLama && $this->selectedPasienId) {
                 $pasien = Pasien::findOrFail($this->selectedPasienId);
@@ -153,6 +156,7 @@ class PendaftaranPasien extends Component
                     'alamat' => $this->alamat,
                     'no_telepon' => $this->no_telepon,
                 ]);
+                $isPasienBaru = true;
 
                 // Asuransi 1 (Prioritas 1)
                 if ($this->asuransi_1_id && ! empty($this->nomor_polis_1)) {
@@ -194,6 +198,24 @@ class PendaftaranPasien extends Component
             ]);
 
             $dokter = Dokter::findOrFail($this->dokter_id);
+
+            if ($isPasienBaru) {
+                AuditLogger::log(
+                    'Pendaftaran',
+                    'Pasien Baru',
+                    "Mendaftarkan pasien baru {$pasien->nama} ({$pasien->no_rm}).",
+                    Pasien::class,
+                    $pasien->id
+                );
+            }
+
+            AuditLogger::log(
+                'Pendaftaran',
+                'Pendaftaran Baru',
+                "Mendaftarkan {$pasien->nama} ({$pasien->no_rm}) ke {$dokter->nama} pada {$tanggalDaftar} dengan antrean #{$nomorAntrean}.",
+                Pendaftaran::class,
+                $pendaftaran->id
+            );
 
             $this->tiketAntrean = [
                 'id' => $pendaftaran->id,

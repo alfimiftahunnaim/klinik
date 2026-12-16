@@ -131,7 +131,7 @@
                         <a href="{{ route('admin.dashboard') }}"
                            class="flex items-center gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.dashboard') ? 'bg-[#F0FDFA] text-[#0F766E] font-semibold' : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]' }} text-[13px] font-medium transition-colors">
                             <span class="material-symbols-outlined text-[20px]">dashboard</span>
-                            <span>Dashboard</span>
+                            <span>Dashboard &amp; Antrean</span>
                             @if(request()->routeIs('admin.dashboard'))
                                 <span class="ml-auto w-1.5 h-1.5 rounded-full bg-[#0F766E]"></span>
                             @endif
@@ -149,8 +149,48 @@
                         <a href="{{ route('admin.kehadiran-dokter') }}"
                            class="flex items-center gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.kehadiran-dokter*') ? 'bg-[#F0FDFA] text-[#0F766E] font-semibold' : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]' }} text-[13px] font-medium transition-colors">
                             <span class="material-symbols-outlined text-[20px]">stethoscope</span>
-                            <span>Kehadiran Dokter</span>
+                            <span>Dokter &amp; Kehadiran</span>
                             @if(request()->routeIs('admin.kehadiran-dokter*'))
+                                <span class="ml-auto w-1.5 h-1.5 rounded-full bg-[#0F766E]"></span>
+                            @endif
+                        </a>
+
+                        <div class="px-3 pt-4 pb-1.5 text-[11px] font-semibold text-[#94A3B8] uppercase tracking-wider">
+                            Master Data &amp; Laporan
+                        </div>
+
+                        <a href="{{ route('admin.master-pasien') }}"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.master-pasien*') ? 'bg-[#F0FDFA] text-[#0F766E] font-semibold' : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]' }} text-[13px] font-medium transition-colors">
+                            <span class="material-symbols-outlined text-[20px]">badge</span>
+                            <span>Master Pasien &amp; Asuransi</span>
+                            @if(request()->routeIs('admin.master-pasien*'))
+                                <span class="ml-auto w-1.5 h-1.5 rounded-full bg-[#0F766E]"></span>
+                            @endif
+                        </a>
+
+                        <a href="{{ route('admin.master-obat') }}"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.master-obat*') ? 'bg-[#F0FDFA] text-[#0F766E] font-semibold' : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]' }} text-[13px] font-medium transition-colors">
+                            <span class="material-symbols-outlined text-[20px]">medication</span>
+                            <span>Master Obat &amp; Stok</span>
+                            @if(request()->routeIs('admin.master-obat*'))
+                                <span class="ml-auto w-1.5 h-1.5 rounded-full bg-[#0F766E]"></span>
+                            @endif
+                        </a>
+
+                        <a href="{{ route('admin.master-tindakan') }}"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.master-tindakan*') ? 'bg-[#F0FDFA] text-[#0F766E] font-semibold' : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]' }} text-[13px] font-medium transition-colors">
+                            <span class="material-symbols-outlined text-[20px]">medical_services</span>
+                            <span>Master Tindakan &amp; Tarif</span>
+                            @if(request()->routeIs('admin.master-tindakan*'))
+                                <span class="ml-auto w-1.5 h-1.5 rounded-full bg-[#0F766E]"></span>
+                            @endif
+                        </a>
+
+                        <a href="{{ route('admin.laporan') }}"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.laporan*') ? 'bg-[#F0FDFA] text-[#0F766E] font-semibold' : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]' }} text-[13px] font-medium transition-colors">
+                            <span class="material-symbols-outlined text-[20px]">analytics</span>
+                            <span>Laporan &amp; Audit Log</span>
+                            @if(request()->routeIs('admin.laporan*'))
                                 <span class="ml-auto w-1.5 h-1.5 rounded-full bg-[#0F766E]"></span>
                             @endif
                         </a>
@@ -160,10 +200,19 @@
                         </div>
 
                         <a href="{{ route('dokter.dashboard') }}"
-                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('dokter.*') ? 'bg-[#F0FDFA] text-[#0F766E] font-semibold' : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]' }} text-[13px] font-medium transition-colors">
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('dokter.dashboard', 'dokter.periksa*') ? 'bg-[#F0FDFA] text-[#0F766E] font-semibold' : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]' }} text-[13px] font-medium transition-colors">
                             <span class="material-symbols-outlined text-[20px]">clinical_notes</span>
-                            <span>Antrean & Pemeriksaan</span>
-                            @if(request()->routeIs('dokter.*'))
+                            <span>Antrean &amp; Pemeriksaan</span>
+                            @if(request()->routeIs('dokter.dashboard', 'dokter.periksa*'))
+                                <span class="ml-auto w-1.5 h-1.5 rounded-full bg-[#0F766E]"></span>
+                            @endif
+                        </a>
+
+                        <a href="{{ route('dokter.riwayat-pasien') }}"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('dokter.riwayat-pasien*', 'dokter.riwayat') ? 'bg-[#F0FDFA] text-[#0F766E] font-semibold' : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]' }} text-[13px] font-medium transition-colors">
+                            <span class="material-symbols-outlined text-[20px]">folder_shared</span>
+                            <span>Riwayat Pemeriksaan</span>
+                            @if(request()->routeIs('dokter.riwayat-pasien*', 'dokter.riwayat'))
                                 <span class="ml-auto w-1.5 h-1.5 rounded-full bg-[#0F766E]"></span>
                             @endif
                         </a>

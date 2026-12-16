@@ -2,11 +2,14 @@
 
 namespace App\Livewire\Dokter;
 
+use App\Models\ActivityLog;
 use App\Models\DiagnosisPemeriksaan;
 use App\Models\KatalogDiagnosis;
 use App\Models\Pembayaran;
+use App\Models\Pemeriksaan;
 use App\Models\Pendaftaran;
 use App\Models\RevisiTagihan;
+use App\Services\AuditLogger;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
@@ -131,6 +134,14 @@ class RevisiDiagnosis extends Component
             'pembayaran.revisiTagihans',
         ]);
 
+        AuditLogger::log(
+            'Pemeriksaan',
+            'Revisi Diagnosis',
+            "Merevisi diagnosis pasien {$this->pendaftaran->pasien->nama} (RM: {$this->pendaftaran->pasien->no_rm}). Alasan: {$this->alasan_revisi}",
+            Pemeriksaan::class,
+            $pemeriksaan->id
+        );
+
         $this->inisialisasiDiagnosisForm();
         $this->alasan_revisi = '';
 
@@ -148,11 +159,22 @@ class RevisiDiagnosis extends Component
 
         $pembayaran = $this->pendaftaran->pembayaran;
 
+        $logRevisi = collect();
+        if ($this->pendaftaran->pemeriksaan) {
+            $logRevisi = ActivityLog::with('user')
+                ->where('referensi_tipe', Pemeriksaan::class)
+                ->where('referensi_id', $this->pendaftaran->pemeriksaan->id)
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->get();
+        }
+
         return view('livewire.dokter.revisi-diagnosis', [
             'katalogDiagnoses' => $katalogDiagnoses,
             'diagnosisAktif' => $diagnosisAktif,
             'riwayatDiagnosisLama' => $riwayatDiagnosisLama,
             'pembayaran' => $pembayaran,
+            'logRevisi' => $logRevisi,
         ]);
     }
 }

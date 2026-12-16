@@ -18,6 +18,10 @@ class Pemeriksaan extends Model
         'pendaftaran_id',
         'dokter_id',
         'waktu_pemeriksaan',
+        'tekanan_darah',
+        'suhu_tubuh',
+        'nadi',
+        'berat_badan',
         'keluhan',
         'hasil_pemeriksaan',
         'catatan_tambahan',
@@ -27,6 +31,9 @@ class Pemeriksaan extends Model
     {
         return [
             'waktu_pemeriksaan' => 'datetime',
+            'suhu_tubuh' => 'decimal:1',
+            'nadi' => 'integer',
+            'berat_badan' => 'decimal:2',
         ];
     }
 

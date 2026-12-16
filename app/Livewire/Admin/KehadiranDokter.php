@@ -8,6 +8,7 @@ use App\Models\KehadiranDokter as KehadiranDokterModel;
 use App\Models\PemindahanDokter;
 use App\Models\Pendaftaran;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -89,12 +90,28 @@ class KehadiranDokter extends Component
                 ['status' => 'tidak_hadir', 'updated_by' => auth()->id()]
             );
 
+            AuditLogger::log(
+                'Kehadiran Dokter',
+                'Ubah Status Kehadiran',
+                "Mengubah status {$dokter->nama} menjadi TIDAK HADIR pada {$this->tanggal}.",
+                Dokter::class,
+                $dokter->id
+            );
+
             session()->flash('success', "Status {$dokter->nama} diubah menjadi TIDAK HADIR pada tanggal {$this->tanggal}.");
         } else {
             // Ubah status menjadi hadir
             KehadiranDokterModel::updateOrCreate(
                 ['dokter_id' => $dokterId, 'tanggal' => $this->tanggal],
                 ['status' => 'hadir', 'updated_by' => auth()->id()]
+            );
+
+            AuditLogger::log(
+                'Kehadiran Dokter',
+                'Ubah Status Kehadiran',
+                "Mengubah status {$dokter->nama} menjadi HADIR pada {$this->tanggal}.",
+                Dokter::class,
+                $dokter->id
             );
 
             session()->flash('success', "Status {$dokter->nama} diubah menjadi HADIR pada tanggal {$this->tanggal}.");
@@ -150,6 +167,14 @@ class KehadiranDokter extends Component
         $dokterAsal = Dokter::find($this->selectedDokterId);
         $dokterTujuan = Dokter::find($this->dokterPenggantiId);
 
+        AuditLogger::log(
+            'Kehadiran Dokter',
+            'Pemindahan Pasien',
+            "Memindahkan {$this->jumlahPasienTerdampak} pasien dari {$dokterAsal->nama} ke {$dokterTujuan->nama} pada {$this->tanggal}. Alasan: {$this->alasanPemindahan}",
+            Dokter::class,
+            $dokterTujuan->id
+        );
+
         session()->flash('success', "Berhasil memindahkan {$this->jumlahPasienTerdampak} pasien dari {$dokterAsal->nama} ke {$dokterTujuan->nama} beserta pencatatan riwayat pemindahan.");
 
         $this->tutupModal();
@@ -175,6 +200,13 @@ class KehadiranDokter extends Component
         });
 
         $dokter = Dokter::find($this->selectedDokterId);
+        AuditLogger::log(
+            'Kehadiran Dokter',
+            'Batalkan Antrean Dokter',
+            "Menandai {$dokter->nama} tidak hadir dan membatalkan {$this->jumlahPasienTerdampak} antrean pada {$this->tanggal}.",
+            Dokter::class,
+            $dokter->id
+        );
         session()->flash('warning', "Status {$dokter->nama} diubah menjadi TIDAK HADIR. Sebanyak {$this->jumlahPasienTerdampak} antrean pasien telah dibatalkan.");
 
         $this->tutupModal();
@@ -279,8 +311,9 @@ class KehadiranDokter extends Component
 
         $isEdit = $dokter !== null;
         $namaTersimpan = $this->namaDokter;
+        $savedDokterId = null;
 
-        DB::transaction(function () use ($dokter) {
+        DB::transaction(function () use ($dokter, &$savedDokterId) {
             $kodeFinal = $this->kodeDokter !== ''
                 ? $this->kodeDokter
                 : ($dokter?->kode_dokter ?: $this->generateKodeDokter());
@@ -338,7 +371,17 @@ class KehadiranDokter extends Component
                     'jam_selesai' => $this->jamSelesai.':00',
                 ]);
             }
+
+            $savedDokterId = $targetDokter->id;
         });
+
+        AuditLogger::log(
+            'Kehadiran Dokter',
+            $isEdit ? 'Edit Dokter' : 'Tambah Dokter',
+            ($isEdit ? 'Memperbarui' : 'Menambahkan')." data & jadwal praktik {$namaTersimpan}.",
+            Dokter::class,
+            $savedDokterId
+        );
 
         session()->flash(
             'success',
@@ -385,6 +428,14 @@ class KehadiranDokter extends Component
                 $user->delete();
             }
         });
+
+        AuditLogger::log(
+            'Kehadiran Dokter',
+            'Hapus Dokter',
+            "Menghapus dokter {$namaDokter} beserta jadwal praktik dan akun login terkait.",
+            Dokter::class,
+            $dokterId
+        );
 
         session()->flash('success', "Dokter {$namaDokter} beserta jadwal praktik dan akun login terkait berhasil dihapus.");
     }
@@ -435,15 +486,23 @@ class KehadiranDokter extends Component
         $hariIndonesia = $dayMap[$dayEnglish] ?? 'Senin';
 
         // 2. Dokter yang memiliki jadwal di hari tersebut
+        $hariIni = now('Asia/Jakarta')->toDateString();
+
         $dokters = Dokter::with(['jadwalPrakteks' => function ($q) use ($hariIndonesia) {
             $q->where('hari', $hariIndonesia);
         }, 'kehadiranDokters' => function ($q) {
             $q->whereDate('tanggal', $this->tanggal);
         }])
-            ->withCount(['pendaftarans as jumlah_antrean' => function ($q) {
-                $q->whereDate('tanggal_daftar', $this->tanggal)
-                    ->where('status', 'terdaftar');
-            }])
+            ->withCount([
+                'pendaftarans as jumlah_antrean' => function ($q) {
+                    $q->whereDate('tanggal_daftar', $this->tanggal)
+                        ->where('status', 'terdaftar');
+                },
+                'pendaftarans as jumlah_antrean_hari_ini' => function ($q) use ($hariIni) {
+                    $q->whereDate('tanggal_daftar', $hariIni)
+                        ->where('status', 'terdaftar');
+                },
+            ])
             ->whereHas('jadwalPrakteks', function ($q) use ($hariIndonesia) {
                 $q->where('hari', $hariIndonesia);
             })

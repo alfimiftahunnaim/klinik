@@ -16,6 +16,12 @@
             <span class="text-[#94A3B8]">/</span>
             <span class="text-[#0F172A] font-semibold">Detail Pemeriksaan &amp; Revisi</span>
         </nav>
+
+        <a href="{{ route('dokter.riwayat-pasien', ['pasien' => $pendaftaran->pasien_id]) }}"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F0FDFA] hover:border-[#0F766E]/30 text-[#0F172A] hover:text-[#0F766E] text-xs font-medium transition-colors">
+            <span class="material-symbols-outlined text-[16px]">folder_shared</span>
+            <span>Semua Riwayat Pasien Ini</span>
+        </a>
     </div>
 
     <!-- MAIN CONTENT: 55% Left Read-Only Summary / 45% Right History & Revision Form -->
@@ -51,6 +57,40 @@
                             {{ $pemeriksaan->waktu_pemeriksaan->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
                         </div>
                     @endif
+                </div>
+            </div>
+
+            <!-- Tanda-Tanda Vital (TTV) -->
+            <div class="space-y-2.5">
+                <div class="flex items-center gap-2 text-xs font-semibold text-[#475569] uppercase tracking-wider">
+                    <span class="material-symbols-outlined text-[16px] text-[#0F766E]">monitor_heart</span>
+                    <span>Tanda-Tanda Vital (TTV)</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                        <span class="block text-[11px] font-medium text-[#64748B]">Tekanan Darah</span>
+                        <span class="block text-sm font-semibold text-[#0F172A] tabular-nums mt-0.5">
+                            {{ $pemeriksaan?->tekanan_darah ? $pemeriksaan->tekanan_darah.' mmHg' : '—' }}
+                        </span>
+                    </div>
+                    <div class="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                        <span class="block text-[11px] font-medium text-[#64748B]">Suhu Tubuh</span>
+                        <span class="block text-sm font-semibold text-[#0F172A] tabular-nums mt-0.5">
+                            {{ $pemeriksaan?->suhu_tubuh ? $pemeriksaan->suhu_tubuh.' °C' : '—' }}
+                        </span>
+                    </div>
+                    <div class="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                        <span class="block text-[11px] font-medium text-[#64748B]">Denyut Nadi</span>
+                        <span class="block text-sm font-semibold text-[#0F172A] tabular-nums mt-0.5">
+                            {{ $pemeriksaan?->nadi ? $pemeriksaan->nadi.' bpm' : '—' }}
+                        </span>
+                    </div>
+                    <div class="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                        <span class="block text-[11px] font-medium text-[#64748B]">Berat Badan</span>
+                        <span class="block text-sm font-semibold text-[#0F172A] tabular-nums mt-0.5">
+                            {{ $pemeriksaan?->berat_badan ? $pemeriksaan->berat_badan.' kg' : '—' }}
+                        </span>
+                    </div>
                 </div>
             </div>
 
@@ -149,7 +189,7 @@
 
         <!-- RIGHT COLUMN (45%): DIAGNOSIS HISTORY & REVISION FORM -->
         <div class="space-y-6">
-            <!-- CARD 1: RIWAYAT DIAGNOSIS (TIMELINE) -->
+            <!-- CARD 1: RIWAYAT DIAGNOSIS & LOG KRONOLOGIS -->
             <section class="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm space-y-5">
                 <div class="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
                     <div class="flex items-center gap-2.5">
@@ -207,17 +247,30 @@
                     <p class="text-xs text-[#64748B]">Belum ada riwayat diagnosis tercatat.</p>
                 @endif
 
-                @if($pembayaran && $pembayaran->revisiTagihans->isNotEmpty())
-                    <div class="pt-4 border-t border-[#E2E8F0] space-y-2.5">
-                        <span class="block text-xs font-medium text-[#475569]">Catatan Alasan Revisi</span>
+                @if(($pembayaran && $pembayaran->revisiTagihans->isNotEmpty()) || $logRevisi->isNotEmpty())
+                    <div class="pt-4 border-t border-[#E2E8F0] space-y-3">
+                        <span class="block text-xs font-semibold text-[#475569]">Log Kronologis Aktivitas &amp; Revisi</span>
                         <div class="space-y-2">
-                            @foreach($pembayaran->revisiTagihans->sortByDesc('waktu') as $rev)
+                            @if($pembayaran)
+                                @foreach($pembayaran->revisiTagihans->sortByDesc('waktu') as $rev)
+                                    <div class="p-3 rounded-lg bg-[#FFFBEB]/60 border border-[#FDE68A] text-xs space-y-1">
+                                        <div class="flex items-center justify-between text-[#92400E] tabular-nums">
+                                            <span>{{ $rev->waktu?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB</span>
+                                            <span>Sinkron Kasir &bull; Selisih: Rp {{ number_format($rev->selisih, 0, ',', '.') }}</span>
+                                        </div>
+                                        <p class="text-[#0F172A] font-medium">{{ $rev->alasan }}</p>
+                                    </div>
+                                @endforeach
+                            @endif
+
+                            @foreach($logRevisi as $log)
                                 <div class="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs space-y-1">
                                     <div class="flex items-center justify-between text-[#64748B] tabular-nums">
-                                        <span>{{ $rev->waktu?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB</span>
-                                        <span>Selisih: Rp {{ number_format($rev->selisih, 0, ',', '.') }}</span>
+                                        <span class="font-semibold text-[#0F766E]">{{ $log->aksi }}</span>
+                                        <span>{{ $log->created_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB</span>
                                     </div>
-                                    <p class="text-[#0F172A] font-medium">{{ $rev->alasan }}</p>
+                                    <p class="text-[#0F172A]">{{ $log->deskripsi }}</p>
+                                    <div class="text-[11px] text-[#64748B]">Oleh: {{ $log->user?->name ?? 'Sistem' }}</div>
                                 </div>
                             @endforeach
                         </div>

@@ -106,8 +106,17 @@
                   @endforelse
                 </div>
                 <div>
-                  <span class="text-[#475569] block">Pasien Antre:</span>
-                  <span class="text-[#0F766E] font-semibold tabular-nums">{{ $dokter->jumlah_antrean }} Pasien</span>
+                  <span class="text-[#475569] block">Antrean Aktif Hari Ini:</span>
+                  <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tabular-nums {{ ($dokter->jumlah_antrean_hari_ini ?? 0) > 0 ? 'bg-[#F0FDFA] text-[#0F766E] border border-[#0F766E]/25' : 'bg-[#F1F5F9] text-[#64748B]' }}">
+                      {{ $dokter->jumlah_antrean_hari_ini ?? 0 }} Pasien
+                    </span>
+                    @if($tanggal !== now('Asia/Jakarta')->toDateString())
+                      <span class="text-[11px] text-[#64748B] tabular-nums">
+                        (Tgl pilih: {{ $dokter->jumlah_antrean }})
+                      </span>
+                    @endif
+                  </div>
                 </div>
               </div>
             </div>

@@ -7,7 +7,11 @@ use App\Models\KomponenBiaya;
 use App\Models\Obat;
 use App\Models\Pembayaran;
 use App\Models\Pendaftaran;
+use App\Models\PengaturanKlinik;
 use App\Models\Resep;
+use App\Models\StokObatLog;
+use App\Services\AuditLogger;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
@@ -43,6 +47,9 @@ class ProsesPembayaran extends Component
 
     public function mount(Pendaftaran $pendaftaran): void
     {
+        $this->biayaPendaftaran = PengaturanKlinik::getNilaiFloat('biaya_pendaftaran', $this->biayaPendaftaran);
+        $this->biayaPemeriksaan = PengaturanKlinik::getNilaiFloat('biaya_pemeriksaan', $this->biayaPemeriksaan);
+
         $this->pendaftaran = $pendaftaran->load([
             'pasien.asuransiPasiens.perusahaanAsuransi',
             'dokter',
@@ -221,16 +228,36 @@ class ProsesPembayaran extends Component
             // Update status resep
             $resep->update(['status' => 'ditebus']);
 
-            // Kurangi stok obat di apotek klinik (hanya untuk obat yang tersedia)
+            // Kurangi stok obat di apotek klinik (hanya untuk obat yang tersedia) dan catat mutasi stok
             foreach ($resep->detailReseps as $detail) {
                 if ($detail->tersedia_saat_resep && $detail->obat->stok >= $detail->jumlah) {
+                    $stokSebelum = (int) $detail->obat->stok;
                     $detail->obat->decrement('stok', $detail->jumlah);
+                    $stokSesudah = $stokSebelum - (int) $detail->jumlah;
+
+                    StokObatLog::create([
+                        'obat_id' => $detail->obat_id,
+                        'user_id' => Auth::id(),
+                        'tipe' => 'keluar',
+                        'jumlah' => (int) $detail->jumlah,
+                        'stok_sebelum' => $stokSebelum,
+                        'stok_sesudah' => $stokSesudah,
+                        'keterangan' => "Penebusan resep #{$resep->id} pasien {$this->pendaftaran->pasien->nama} ({$this->pendaftaran->pasien->no_rm})",
+                    ]);
                 }
             }
         });
 
         // Sinkronkan kembali 4 komponen biaya (biaya obat kini masuk ke tagihan)
         $this->sinkronkanBilling();
+
+        AuditLogger::log(
+            'Resep',
+            'Tebus Resep',
+            "Menebus resep #{$resep->id} untuk pasien {$this->pendaftaran->pasien->nama} ({$this->pendaftaran->pasien->no_rm}).",
+            Resep::class,
+            $resep->id
+        );
 
         session()->flash('success', 'Resep berhasil ditebus! Stok obat di apotek berkurang dan biaya obat telah otomatis masuk ke rincian tagihan.');
     }
@@ -247,6 +274,14 @@ class ProsesPembayaran extends Component
         });
 
         $this->sinkronkanBilling();
+
+        AuditLogger::log(
+            'Resep',
+            'Hanguskan Resep',
+            "Menandai resep #{$resep->id} pasien {$this->pendaftaran->pasien->nama} sebagai hangus.",
+            Resep::class,
+            $resep->id
+        );
 
         session()->flash('info', 'Resep ditandai HANGUS / Tidak Ditebus. Biaya obat adalah Rp 0 dan tidak ditagihkan.');
     }
@@ -283,6 +318,14 @@ class ProsesPembayaran extends Component
 
         $this->sinkronkanBilling();
 
+        AuditLogger::log(
+            'Kasir',
+            'Pembayaran Tunai',
+            'Mencatat pelunasan tunai penuh Rp '.number_format($this->pembayaran->total_biaya, 0, ',', '.')." untuk {$this->pendaftaran->pasien->nama}.",
+            Pembayaran::class,
+            $this->pembayaran->id
+        );
+
         session()->flash('success', 'Pembayaran tunai penuh sebesar Rp '.number_format($this->pembayaran->total_biaya, 0, ',', '.').' berhasil dicatat dan dinyatakan LUNAS.');
     }
 
@@ -318,9 +361,10 @@ class ProsesPembayaran extends Component
         ]);
 
         $nominalDiajukan = (float) $this->nominalKlaim;
+        $createdKlaimId = null;
 
-        DB::transaction(function () use ($nominalDiajukan) {
-            Klaim::create([
+        DB::transaction(function () use ($nominalDiajukan, &$createdKlaimId) {
+            $klaim = Klaim::create([
                 'pembayaran_id' => $this->pembayaran->id,
                 'perusahaan_asuransi_id' => $this->selectedAsuransiId,
                 'prioritas' => $this->prioritasKlaim,
@@ -328,9 +372,18 @@ class ProsesPembayaran extends Component
                 'jumlah_disetujui' => 0,
                 'status' => 'diajukan',
             ]);
+            $createdKlaimId = $klaim->id;
         });
 
         $this->sinkronkanBilling();
+
+        AuditLogger::log(
+            'Kasir',
+            'Ajukan Klaim',
+            'Mengajukan klaim asuransi sebesar Rp '.number_format($nominalDiajukan, 0, ',', '.')." untuk {$this->pendaftaran->pasien->nama}.",
+            Klaim::class,
+            $createdKlaimId
+        );
 
         session()->flash('success', 'Klaim sebesar Rp '.number_format($nominalDiajukan, 0, ',', '.').' berhasil diajukan ke perusahaan asuransi.');
     }
@@ -399,6 +452,14 @@ class ProsesPembayaran extends Component
         $this->sinkronkanBilling();
         $this->selectedKlaimId = null;
 
+        AuditLogger::log(
+            'Kasir',
+            'Keputusan Klaim',
+            "Memproses keputusan klaim #{$klaim->id} ({$this->statusKeputusan}: Rp ".number_format($disetujui, 0, ',', '.').") untuk {$this->pendaftaran->pasien->nama}.",
+            Klaim::class,
+            $klaim->id
+        );
+
         session()->flash('success', 'Keputusan klaim asuransi berhasil diproses. Porsi tanggungan pasien telah diperbarui.');
     }
 
@@ -427,6 +488,14 @@ class ProsesPembayaran extends Component
 
         $this->sinkronkanBilling();
 
+        AuditLogger::log(
+            'Kasir',
+            'Pelunasan Porsi Pasien',
+            "Mencatat pelunasan sisa beban pasien {$this->pendaftaran->pasien->nama}.",
+            Pembayaran::class,
+            $this->pembayaran->id
+        );
+
         session()->flash('success', 'Sisa tagihan pasien berhasil dilunasi tunai. Status pembayaran menjadi LUNAS.');
     }
 
@@ -450,6 +519,14 @@ class ProsesPembayaran extends Component
         });
 
         $this->sinkronkanBilling();
+
+        AuditLogger::log(
+            'Kasir',
+            'Tutup Transaksi',
+            "Menutup dan mengunci transaksi #{$this->pembayaran->id} pasien {$this->pendaftaran->pasien->nama}.",
+            Pembayaran::class,
+            $this->pembayaran->id
+        );
 
         session()->flash('success', 'Transaksi pembayaran resmi DITUTUP. Seluruh status penagihan dan klaim telah terkunci.');
     }

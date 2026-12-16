@@ -3,10 +3,15 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Livewire\Admin\Dashboard as AdminDashboard;
 use App\Livewire\Admin\KehadiranDokter as AdminKehadiranDokter;
+use App\Livewire\Admin\LaporanAudit as AdminLaporanAudit;
+use App\Livewire\Admin\MasterObat as AdminMasterObat;
+use App\Livewire\Admin\MasterPasien as AdminMasterPasien;
+use App\Livewire\Admin\MasterTindakan as AdminMasterTindakan;
 use App\Livewire\Admin\PendaftaranPasien as AdminPendaftaranPasien;
 use App\Livewire\Dokter\Dashboard as DokterDashboard;
 use App\Livewire\Dokter\FormPemeriksaan as DokterFormPemeriksaan;
 use App\Livewire\Dokter\RevisiDiagnosis as DokterRevisiDiagnosis;
+use App\Livewire\Dokter\RiwayatPasien as DokterRiwayatPasien;
 use App\Livewire\Kasir\Dashboard as KasirDashboard;
 use App\Livewire\Kasir\ProsesPembayaran as KasirProsesPembayaran;
 use Illuminate\Support\Facades\Route;
@@ -34,12 +39,17 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/dashboard', AdminDashboard::class)->name('dashboard');
     Route::get('/pendaftaran', AdminPendaftaranPasien::class)->name('pendaftaran');
     Route::get('/kehadiran-dokter', AdminKehadiranDokter::class)->name('kehadiran-dokter');
+    Route::get('/master-pasien', AdminMasterPasien::class)->name('master-pasien');
+    Route::get('/master-obat', AdminMasterObat::class)->name('master-obat');
+    Route::get('/master-tindakan', AdminMasterTindakan::class)->name('master-tindakan');
+    Route::get('/laporan', AdminLaporanAudit::class)->name('laporan');
 });
 
 // 2. Modul Pelayanan Medis & Resep Dokter (Fase 4)
 Route::middleware(['auth', 'role:dokter'])->prefix('dokter')->name('dokter.')->group(function () {
     Route::get('/dashboard', DokterDashboard::class)->name('dashboard');
     Route::get('/periksa/{pendaftaran}', DokterFormPemeriksaan::class)->name('periksa');
+    Route::get('/riwayat-pasien', DokterRiwayatPasien::class)->name('riwayat-pasien');
     Route::get('/riwayat/{pendaftaran}', DokterRevisiDiagnosis::class)->name('riwayat');
 });
 

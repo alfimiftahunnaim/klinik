@@ -16,12 +16,18 @@ class KatalogTindakan extends Model
         'kode_tindakan',
         'nama_tindakan',
         'tarif',
+        'aktif',
+    ];
+
+    protected $attributes = [
+        'aktif' => true,
     ];
 
     protected function casts(): array
     {
         return [
             'tarif' => 'decimal:2',
+            'aktif' => 'boolean',
         ];
     }
 

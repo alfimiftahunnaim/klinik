@@ -11,6 +11,7 @@ use App\Models\Pemeriksaan;
 use App\Models\Pendaftaran;
 use App\Models\Resep;
 use App\Models\TindakanPemeriksaan;
+use App\Services\AuditLogger;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
@@ -22,6 +23,17 @@ use Livewire\Component;
 class FormPemeriksaan extends Component
 {
     public Pendaftaran $pendaftaran;
+
+    public string $tabAktif = 'form';
+
+    // Tanda-Tanda Vital (TTV) Opsional
+    public ?string $tekananDarah = null;
+
+    public ?string $suhuTubuh = null;
+
+    public ?string $nadi = null;
+
+    public ?string $beratBadan = null;
 
     // Data Klinis
     public string $keluhan = '';
@@ -132,6 +144,10 @@ class FormPemeriksaan extends Component
     {
         // Validasi input
         $rules = [
+            'tekananDarah' => ['nullable', 'string', 'max:30'],
+            'suhuTubuh' => ['nullable', 'numeric', 'min:30', 'max:45'],
+            'nadi' => ['nullable', 'integer', 'min:20', 'max:250'],
+            'beratBadan' => ['nullable', 'numeric', 'min:1', 'max:400'],
             'keluhan' => ['required', 'string', 'min:3'],
             'hasil_pemeriksaan' => ['required', 'string', 'min:3'],
             'catatan_tambahan' => ['nullable', 'string'],
@@ -150,6 +166,9 @@ class FormPemeriksaan extends Component
         }
 
         $this->validate($rules, [
+            'suhuTubuh.numeric' => 'Suhu tubuh harus berupa angka.',
+            'nadi.integer' => 'Denyut nadi harus berupa bilangan bulat.',
+            'beratBadan.numeric' => 'Berat badan harus berupa angka.',
             'diagnosisList.*.diagnosis_id.required' => 'Pilih diagnosis pada setiap baris diagnosis.',
             'tindakanList.*.tindakan_id.required' => 'Pilih tindakan medis pada setiap baris tindakan.',
             'tindakanList.*.jumlah.min' => 'Jumlah tindakan minimal 1.',
@@ -159,17 +178,24 @@ class FormPemeriksaan extends Component
         ]);
 
         $dokter = Auth::user()->dokter;
+        $savedPemeriksaanId = null;
+        $savedResepId = null;
 
-        DB::transaction(function () use ($dokter) {
-            // 1. Simpan Pemeriksaan
+        DB::transaction(function () use ($dokter, &$savedPemeriksaanId, &$savedResepId) {
+            // 1. Simpan Pemeriksaan beserta TTV
             $pemeriksaan = Pemeriksaan::create([
                 'pendaftaran_id' => $this->pendaftaran->id,
                 'dokter_id' => $dokter->id,
                 'waktu_pemeriksaan' => now('Asia/Jakarta'),
+                'tekanan_darah' => filled($this->tekananDarah) ? trim($this->tekananDarah) : null,
+                'suhu_tubuh' => filled($this->suhuTubuh) ? (float) $this->suhuTubuh : null,
+                'nadi' => filled($this->nadi) ? (int) $this->nadi : null,
+                'berat_badan' => filled($this->beratBadan) ? (float) $this->beratBadan : null,
                 'keluhan' => $this->keluhan,
                 'hasil_pemeriksaan' => $this->hasil_pemeriksaan,
                 'catatan_tambahan' => $this->catatan_tambahan,
             ]);
+            $savedPemeriksaanId = $pemeriksaan->id;
 
             // 2. Simpan Multi-Diagnosis
             $waktuCatat = now('Asia/Jakarta');
@@ -201,11 +227,10 @@ class FormPemeriksaan extends Component
                     'tanggal_resep' => now('Asia/Jakarta')->toDateString(),
                     'status' => 'dibuat',
                 ]);
+                $savedResepId = $resep->id;
 
                 foreach ($this->resepList as $r) {
                     $obat = Obat::findOrFail($r['obat_id']);
-                    // Kondisi Khusus 2: jika stok obat <= 0 atau stok < jumlah yang diresepkan,
-                    // set tersedia_saat_resep = false, tetapi data resep TETAP TERSIMPAN.
                     $tersedia = ($obat->stok >= $r['jumlah'] && $obat->stok > 0);
 
                     DetailResep::create([
@@ -222,6 +247,24 @@ class FormPemeriksaan extends Component
             $this->pendaftaran->update(['status' => 'selesai']);
         });
 
+        AuditLogger::log(
+            'Pemeriksaan',
+            'Simpan Pemeriksaan',
+            "Menyelesaikan pemeriksaan klinis pasien {$this->pendaftaran->pasien->nama} (RM: {$this->pendaftaran->pasien->no_rm}).",
+            Pemeriksaan::class,
+            $savedPemeriksaanId
+        );
+
+        if ($savedResepId !== null) {
+            AuditLogger::log(
+                'Resep',
+                'Buat Resep',
+                "Menerbitkan resep obat untuk pasien {$this->pendaftaran->pasien->nama} (RM: {$this->pendaftaran->pasien->no_rm}).",
+                Resep::class,
+                $savedResepId
+            );
+        }
+
         session()->flash('success', "Pemeriksaan untuk pasien {$this->pendaftaran->pasien->nama} (RM: {$this->pendaftaran->pasien->no_rm}) berhasil diselesaikan.");
 
         return redirect()->route('dokter.dashboard');
@@ -230,13 +273,28 @@ class FormPemeriksaan extends Component
     public function render()
     {
         $katalogDiagnoses = KatalogDiagnosis::orderBy('kode_icd')->get();
-        $katalogTindakans = KatalogTindakan::orderBy('nama_tindakan')->get();
+        $katalogTindakans = KatalogTindakan::where('aktif', true)->orderBy('nama_tindakan')->get();
         $obats = Obat::orderBy('nama_obat')->get();
+
+        // Riwayat Rekam Medis Lintas Kunjungan untuk Pasien Ini
+        $riwayatKunjungan = Pendaftaran::with([
+            'dokter',
+            'pemeriksaan.diagnosisPemeriksaans.katalogDiagnosis',
+            'pemeriksaan.tindakanPemeriksaans.katalogTindakan',
+            'pemeriksaan.reseps.detailReseps.obat',
+        ])
+            ->where('pasien_id', $this->pendaftaran->pasien_id)
+            ->where('id', '!=', $this->pendaftaran->id)
+            ->whereHas('pemeriksaan')
+            ->orderByDesc('tanggal_daftar')
+            ->orderByDesc('id')
+            ->get();
 
         return view('livewire.dokter.form-pemeriksaan', [
             'katalogDiagnoses' => $katalogDiagnoses,
             'katalogTindakans' => $katalogTindakans,
             'obats' => $obats,
+            'riwayatKunjungan' => $riwayatKunjungan,
         ]);
     }
 }
